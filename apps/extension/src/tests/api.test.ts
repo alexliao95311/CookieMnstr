@@ -8,7 +8,20 @@ const scanResult: ScanResult = {
   cookieScan: {
     status: 'ok',
     domain: 'example.com',
-    cookies: [{ name: '_ga', domain: '.example.com', path: '/', secure: true, httpOnly: false, sameSite: 'lax', session: false, hostOnly: false, category: 'analytics' }],
+    cookies: [
+      {
+        name: '_ga',
+        domain: '.example.com',
+        path: '/',
+        secure: true,
+        httpOnly: false,
+        sameSite: 'lax',
+        session: false,
+        hostOnly: false,
+        category: 'analytics',
+        purpose: 'Google Analytics measurement cookie used for visitor and session tracking.',
+      },
+    ],
     counts: {
       total: 1,
       sessionCount: 0,
@@ -21,8 +34,13 @@ const scanResult: ScanResult = {
     },
   },
   trackers: [],
-  policy: { best: null, candidates: [] },
-  consentBanner: { detected: false, signals: [] },
+  policy: {
+    privacyPolicy: { best: null, candidates: [] },
+    terms: { best: null, candidates: [] },
+    cookiePolicy: { best: null, candidates: [] },
+    privacyChoices: { best: null, candidates: [] },
+  },
+  consentBanner: { detected: false, actions: [], warnings: [] },
   score: { startingScore: 100, deductions: [], finalScore: 100, grade: 'A' },
 }
 

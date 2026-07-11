@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { ContributePanel } from '../components/ContributePanel'
 import { ScoreCard } from '../components/ScoreCard'
 import { useActiveScan } from '../lib/useActiveScan'

@@ -1,5 +1,4 @@
 import { classifyCookieName, describeCookieName } from '../data/cookiePatterns'
-import { classifyCookieName } from '../data/cookiePatterns'
 import { submitScan } from '../lib/api'
 import { computeScore } from '../lib/scoring'
 import {
@@ -145,6 +144,8 @@ async function maybeUploadScan(domain: string, result: ScanResult): Promise<void
   } catch {
     setUploadStatus(domain, 'failed')
   }
+}
+
 const BADGE_COLORS: Record<ScanResult['score']['grade'], string> = {
   A: '#059669',
   B: '#65a30d',

@@ -17,6 +17,13 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    # Early development builds created these tables directly with
+    # Base.metadata.create_all(), before Alembic was introduced. Treat an
+    # existing websites table as that legacy bootstrap; revision 0002 performs
+    # the forward-compatible column migration without dropping user data.
+    if "websites" in sa.inspect(op.get_bind()).get_table_names():
+        return
+
     op.create_table(
         "websites",
         sa.Column("id", sa.Integer(), primary_key=True),

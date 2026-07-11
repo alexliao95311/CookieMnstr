@@ -128,6 +128,21 @@ describe('discoverPolicies', () => {
     expect(terms.best).not.toBeNull()
   })
 
+  it('finds links rendered inside an open shadow root (e.g. a web-component footer)', () => {
+    const root = container('')
+    const host = document.createElement('div')
+    root.appendChild(host)
+    const shadow = host.attachShadow({ mode: 'open' })
+    shadow.innerHTML = `<footer><a href="/privacy-policy">Privacy Policy</a></footer>`
+
+    // A plain querySelectorAll on `root` would find nothing — proving the
+    // fix actually requires shadow-root traversal, not just luck.
+    expect(root.querySelectorAll('a[href]').length).toBe(0)
+
+    const { privacyPolicy } = discoverPolicies(root)
+    expect(privacyPolicy.best?.url).toContain('/privacy-policy')
+  })
+
   it('still finds links inside a non-semantic footer container (div, not <footer>)', () => {
     const root = container(`<div class="site-footer-wrapper"><a href="/privacy-policy">Privacy Policy</a></div>`)
     const { privacyPolicy } = discoverPolicies(root)
