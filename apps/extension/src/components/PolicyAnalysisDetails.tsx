@@ -52,7 +52,7 @@ export function PolicyHighlightsGrid({ analysis }: { analysis: StructuredPolicyA
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {highlights.map(([label, field]) => (
-        <div key={label} className="rounded-md border border-neutral-200 p-2">
+        <div key={label} className="rounded-md border border-steel/20 bg-white/70 p-2">
           <p className="text-[11px] text-neutral-500">{label}</p>
           <div className="mt-0.5">
             <ValueBadge value={field.value} />
@@ -78,7 +78,7 @@ function ClaimSection({ title, claims }: { title: string; claims: object }) {
         {entries.map(([key, field]) => (
           <li
             key={key}
-            className="flex items-center justify-between gap-2 rounded-md border border-neutral-100 px-2 py-1 text-xs"
+            className="flex items-center justify-between gap-2 rounded-md border border-steel/15 bg-white/50 px-2 py-1 text-xs"
           >
             <span className="text-neutral-700">{humanizeKey(key)}</span>
             <span className="flex items-center gap-1.5">

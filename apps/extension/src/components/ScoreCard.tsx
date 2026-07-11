@@ -10,7 +10,7 @@ const GRADE_COLORS: Record<ScoreBreakdown['grade'], string> = {
 
 export function ScoreCard({ score, domain }: { score: ScoreBreakdown; domain: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-lg border border-neutral-200 p-4">
+    <div className="card-box animate-card-in info-panel flex items-center justify-between gap-4">
       <div>
         <p className="text-xs uppercase tracking-wide text-neutral-500">Privacy score for</p>
         <p className="font-medium text-neutral-900">{domain}</p>

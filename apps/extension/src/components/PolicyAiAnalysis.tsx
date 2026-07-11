@@ -45,15 +45,15 @@ export function PolicyAiAnalysis({
 
   if (status === 'idle') {
     return (
-      <div className="mt-3 border-t border-neutral-200 pt-3">
+      <div className="mt-3 border-t border-steel/25 pt-3">
         <button
           type="button"
           onClick={runAnalysis}
-          className="w-full rounded-md bg-neutral-900 px-3 py-2 text-xs font-medium text-white hover:bg-neutral-700"
+          className="w-full rounded-md bg-neutral-900 px-3 py-2 text-xs font-medium text-white hover:bg-neutral-800"
         >
           Analyze with AI
         </button>
-        <p className="mt-1.5 text-[11px] text-neutral-400">
+        <p className="mt-1.5 text-[11px] text-neutral-500">
           Fetches the policy text on the server and asks a language model to summarize its disclosures.
           It never computes a score or a legal conclusion.
         </p>
@@ -63,7 +63,7 @@ export function PolicyAiAnalysis({
 
   if (status === 'loading') {
     return (
-      <div className="mt-3 border-t border-neutral-200 pt-3">
+      <div className="mt-3 border-t border-steel/25 pt-3">
         <p className="text-sm text-neutral-500">Reading and analyzing the policy…</p>
       </div>
     )
@@ -71,12 +71,12 @@ export function PolicyAiAnalysis({
 
   if (status === 'error') {
     return (
-      <div className="mt-3 border-t border-neutral-200 pt-3">
+      <div className="mt-3 border-t border-steel/25 pt-3">
         <p className="text-sm text-red-600">Could not analyze this policy: {error}</p>
         <button
           type="button"
           onClick={runAnalysis}
-          className="mt-2 rounded-md border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-100"
+          className="mt-2 rounded-md border border-steel/30 bg-white px-2 py-1 text-xs font-medium text-neutral-900 hover:bg-steel-light"
         >
           Retry
         </button>
@@ -88,7 +88,7 @@ export function PolicyAiAnalysis({
   const flags = derivePolicyFlags(sa, { trackers, cookieCounts })
 
   return (
-    <div className="mt-3 border-t border-neutral-200 pt-3">
+    <div className="mt-3 border-t border-steel/25 pt-3">
       <div className="flex items-center justify-between">
         <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">AI policy analysis</p>
         <span className="text-[11px] text-neutral-400">
@@ -108,12 +108,12 @@ export function PolicyAiAnalysis({
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
-          className="text-xs font-medium text-blue-600 hover:underline"
+          className="text-xs font-medium text-neutral-900 hover:text-golden"
         >
           {expanded ? 'Hide full breakdown' : 'Show full breakdown'}
         </button>
         {onOpenInNewTab && (
-          <button type="button" onClick={onOpenInNewTab} className="text-xs font-medium text-blue-600 hover:underline">
+          <button type="button" onClick={onOpenInNewTab} className="text-xs font-medium text-neutral-900 hover:text-golden">
             Open in new tab ↗
           </button>
         )}

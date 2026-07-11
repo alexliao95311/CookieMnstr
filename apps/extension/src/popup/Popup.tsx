@@ -12,7 +12,9 @@ export function Popup() {
 
   return (
     <div className="flex w-80 flex-col gap-3 p-4">
-      <h1 className="text-lg font-semibold text-neutral-900">CookieMnstr</h1>
+      <h1 className="text-lg font-semibold text-neutral-900">
+        Cookie<span className="text-golden">Mnstr</span>
+      </h1>
 
       {loading && <p className="text-sm text-neutral-500">Scanning…</p>}
 
@@ -29,7 +31,7 @@ export function Popup() {
       <button
         type="button"
         onClick={openSidePanel}
-        className="rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+        className="rounded-md border-2 border-golden bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800"
       >
         View full report
       </button>

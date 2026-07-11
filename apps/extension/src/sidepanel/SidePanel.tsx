@@ -1,13 +1,10 @@
-import { useState } from 'react'
-import { ScoreCard } from '../components/ScoreCard'
-import { ContributePanel } from '../components/ContributePanel'
-import { NextStepsPanel } from '../components/NextStepsPanel'
+import { useEffect, useState } from 'react'
+import { OverviewPanel } from '../components/OverviewPanel'
 import { CookieTable } from '../components/CookieTable'
 import { PolicyAiAnalysis } from '../components/PolicyAiAnalysis'
 import { TrackerList } from '../components/TrackerList'
 import { WarningList } from '../components/WarningList'
 import { useActiveScan } from '../lib/useActiveScan'
-import { generateNextSteps } from '../lib/nextSteps'
 import type { CookieCounts, CookieScanResult } from '../types/cookies'
 import type { DiscoveredPolicy, PolicyGroup } from '../types/policies'
 import type { ConsentBannerFinding } from '../types/scans'
@@ -85,16 +82,18 @@ function PolicyGroupCard({
   label,
   group,
   aiAnalysis,
+  animationDelayMs = 0,
 }: {
   label: string
   group: PolicyGroup
   aiAnalysis?: { domain: string; trackers: DetectedTracker[]; cookieCounts: CookieCounts; onOpenInNewTab: () => void }
+  animationDelayMs?: number
 }) {
   const [copied, setCopied] = useState(false)
 
   if (!group.best) {
     return (
-      <div className="rounded-md border border-neutral-200 p-3">
+      <div className="info-panel animate-slide-in" style={{ animationDelay: `${animationDelayMs}ms` }}>
         <p className="text-sm font-medium text-neutral-900">{label}</p>
         <p className="mt-1 text-sm text-neutral-500">No link was discovered on this page.</p>
       </div>
@@ -114,22 +113,19 @@ function PolicyGroupCard({
   }
 
   return (
-    <div className="rounded-md border border-neutral-200 p-3">
-      <div className="flex items-center justify-between">
+    <div className="info-panel animate-slide-in" style={{ animationDelay: `${animationDelayMs}ms` }}>
+      <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium text-neutral-900">{label}</p>
-        <span className="text-xs text-neutral-500">confidence {best.score}</span>
+        <span className="shrink-0 text-xs text-neutral-500">confidence {best.score}</span>
       </div>
-      <p className="mt-1 truncate text-sm text-blue-600" title={best.url}>
+      <p className="mt-1 truncate text-sm font-medium text-neutral-900" title={best.url}>
         {best.url}
-      </p>
-      <p className="mt-1 text-xs text-neutral-500">
-        Link text: "{best.text}" · {best.reason}
       </p>
       <div className="mt-2 flex gap-2">
         <button
           type="button"
           onClick={copyUrl}
-          className="rounded-md border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-100"
+          className="rounded-md border border-steel/30 bg-white px-2.5 py-1 text-xs font-medium text-neutral-900 hover:bg-steel-light"
         >
           {copied ? 'Copied!' : 'Copy URL'}
         </button>
@@ -137,13 +133,13 @@ function PolicyGroupCard({
           href={best.url}
           target="_blank"
           rel="noreferrer"
-          className="rounded-md border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-100"
+          className="rounded-md bg-golden px-2.5 py-1 text-xs font-semibold text-neutral-900 hover:bg-golden-dark"
         >
           Open policy
         </a>
       </div>
       {group.candidates.length > 1 && (
-        <p className="mt-2 text-xs text-neutral-400">
+        <p className="mt-2 text-xs text-neutral-500">
           {group.candidates.length - 1} other candidate link(s) found for this category.
         </p>
       )}
@@ -181,11 +177,12 @@ function PolicyPanel({
 
   return (
     <div className="flex flex-col gap-3">
-      {POLICY_GROUP_LABELS.map(([key, label]) => (
+      {POLICY_GROUP_LABELS.map(([key, label], index) => (
         <PolicyGroupCard
           key={key}
           label={label}
           group={policy[key]}
+          animationDelayMs={index * 80}
           aiAnalysis={{ domain, trackers, cookieCounts, onOpenInNewTab: openAllInNewTab }}
         />
       ))}
@@ -264,9 +261,9 @@ function TrackersPanel({ trackers }: { trackers: DetectedTracker[] }) {
   )
 }
 
-type TabId = 'overview' | 'cookies' | 'trackers' | 'policy' | 'warnings'
+type ViewId = 'overview' | 'cookies' | 'trackers' | 'policy' | 'warnings'
 
-const TABS: { id: TabId; label: string }[] = [
+const VIEWS: { id: ViewId; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'cookies', label: 'Cookies' },
   { id: 'trackers', label: 'Trackers' },
@@ -276,36 +273,33 @@ const TABS: { id: TabId; label: string }[] = [
 
 export function SidePanel() {
   const { domain, result, loading, rescan } = useActiveScan()
-  const [activeTab, setActiveTab] = useState<TabId>('overview')
+  const [activeView, setActiveView] = useState<ViewId>('overview')
+
+  useEffect(() => {
+    setActiveView('overview')
+  }, [domain])
 
   return (
-    <div className="flex flex-col gap-4 p-5">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-neutral-900">CookieMnstr report</h1>
+    <div className="flex min-w-0 flex-col gap-4 overflow-x-visible p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <img
+            src={chrome.runtime.getURL('logo.png')}
+            alt=""
+            className="h-10 w-10 shrink-0 object-contain"
+            aria-hidden
+          />
+          <h1 className="truncate text-xl font-bold text-neutral-900">
+            Cookie<span className="text-golden">Mnstr</span>
+          </h1>
+        </div>
         <button
           type="button"
           onClick={rescan}
-          className="rounded-md border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100"
+          className="shrink-0 rounded-lg bg-golden px-4 py-2 text-base font-semibold text-neutral-900 hover:bg-golden-dark"
         >
           Rescan
         </button>
-      </div>
-
-      <div className="flex gap-1 border-b border-neutral-200">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
-              activeTab === tab.id
-                ? 'border-neutral-900 text-neutral-900'
-                : 'border-transparent text-neutral-500 hover:text-neutral-700'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
       </div>
 
       {loading && <p className="text-sm text-neutral-500">Loading…</p>}
@@ -315,65 +309,54 @@ export function SidePanel() {
       )}
 
       {!loading && domain && result && (
-        <div>
-          {activeTab === 'overview' && (
-            <div className="flex flex-col gap-4">
-              <ScoreCard score={result.score} domain={domain} />
-              <ContributePanel domain={domain} />
-              <dl className="grid grid-cols-2 gap-3 text-sm">
-                <div className="rounded-md border border-neutral-200 p-3">
-                  <dt className="text-neutral-500">Cookies</dt>
-                  <dd className="text-lg font-semibold text-neutral-900">{result.cookieScan.counts.total}</dd>
-                </div>
-                <div className="rounded-md border border-neutral-200 p-3">
-                  <dt className="text-neutral-500">Trackers</dt>
-                  <dd className="text-lg font-semibold text-neutral-900">{result.trackers.length}</dd>
-                </div>
-                <div className="rounded-md border border-neutral-200 p-3">
-                  <dt className="text-neutral-500">Consent banner</dt>
-                  <dd className="text-lg font-semibold text-neutral-900">
-                    {result.consentBanner.detected ? 'Detected' : 'Not detected'}
-                  </dd>
-                </div>
-                <div className="rounded-md border border-neutral-200 p-3">
-                  <dt className="text-neutral-500">Warnings</dt>
-                  <dd className="text-lg font-semibold text-neutral-900">{result.score.deductions.length}</dd>
-                </div>
-              </dl>
-              <NextStepsPanel steps={generateNextSteps(result)} />
-            </div>
-          )}
+        <>
+            <select
+              value={activeView}
+              onChange={(e) => setActiveView(e.target.value as ViewId)}
+              aria-label="View section"
+              className="select-highlight w-full min-w-0 rounded-md border border-steel/30 bg-steel-light px-3 py-2 text-sm text-neutral-900 outline-none"
+            >
+              {VIEWS.map((view) => (
+                <option key={view.id} value={view.id}>
+                  {view.label}
+                </option>
+              ))}
+            </select>
 
-          {activeTab === 'cookies' && <CookiesPanel cookieScan={result.cookieScan} />}
+          <div key={activeView} className="animate-panel-in min-w-0">
+            {activeView === 'overview' && <OverviewPanel result={result} domain={domain} />}
 
-          {activeTab === 'trackers' && <TrackersPanel trackers={result.trackers} />}
+            {activeView === 'cookies' && <CookiesPanel cookieScan={result.cookieScan} />}
 
-          {activeTab === 'policy' && (
-            <PolicyPanel
-              policy={result.policy}
-              domain={domain}
-              trackers={result.trackers}
-              cookieCounts={result.cookieScan.counts}
-            />
-          )}
+            {activeView === 'trackers' && <TrackersPanel trackers={result.trackers} />}
 
-          {activeTab === 'warnings' && (
-            <div className="flex flex-col gap-6">
-              <section>
-                <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
-                  Consent banner
-                </h2>
-                <ConsentBannerPanel consentBanner={result.consentBanner} />
-              </section>
-              <section>
-                <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
-                  Score deductions
-                </h2>
-                <WarningList deductions={result.score.deductions} />
-              </section>
-            </div>
-          )}
-        </div>
+            {activeView === 'policy' && (
+              <PolicyPanel
+                policy={result.policy}
+                domain={domain}
+                trackers={result.trackers}
+                cookieCounts={result.cookieScan.counts}
+              />
+            )}
+
+            {activeView === 'warnings' && (
+              <div className="flex flex-col gap-6">
+                <section>
+                  <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+                    Consent banner
+                  </h2>
+                  <ConsentBannerPanel consentBanner={result.consentBanner} />
+                </section>
+                <section>
+                  <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+                    Score deductions
+                  </h2>
+                  <WarningList deductions={result.score.deductions} />
+                </section>
+              </div>
+            )}
+          </div>
+        </>
       )}
     </div>
   )

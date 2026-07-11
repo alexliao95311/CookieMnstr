@@ -1,6 +1,177 @@
 @import "tailwindcss";
 
+@theme {
+  --color-neutral-900: #01295f;
+  --color-neutral-800: #01295f;
+  --color-neutral-700: #050401;
+  --color-neutral-600: #050401;
+  --color-neutral-500: #050401b3;
+  --color-neutral-400: #05040180;
+  --color-golden: #fcca46;
+  --color-golden-dark: #e0b23a;
+  --color-steel: #84a9c0;
+  --color-steel-light: #f3f8fb;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
 body {
   margin: 0;
   color-scheme: light;
+  font-family: var(--font-sans);
+  color: #050401;
+  background-color: #ffffff;
+  -webkit-font-smoothing: antialiased;
+}
+
+.info-panel {
+  border-radius: 0.5rem;
+  background-color: #f3f8fb;
+  padding: 0.75rem 1rem;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes score-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: var(--ring-circumference);
+  }
+  to {
+    stroke-dashoffset: var(--ring-target);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes grow-line {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-in {
+  animation: slide-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-score-pop {
+  animation: score-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2s ease-in-out infinite;
+}
+
+.score-ring-progress {
+  stroke-dashoffset: var(--ring-circumference);
+  animation: ring-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+}
+
+.animate-grow-line {
+  transform-origin: top;
+  animation: grow-line 0.4s ease-out both;
+}
+
+.animate-card-in {
+  animation: card-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-panel-in {
+  animation: panel-in 0.35s ease-out both;
+}
+
+.card-box {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.card-box:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgb(1 41 95 / 0.12);
+}
+
+:focus-visible {
+  outline: 2px solid #01295f;
+  outline-offset: 2px;
+}
+
+input[type='checkbox'] {
+  accent-color: #01295f;
+}
+
+.select-highlight:focus {
+  border-color: #01295f;
+  box-shadow: 0 0 0 2px rgb(1 41 95 / 0.15);
 }
