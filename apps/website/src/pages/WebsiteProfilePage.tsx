@@ -73,7 +73,7 @@ export function WebsiteProfilePage() {
         </div>
         {website.scanContext && (
           <p className="mt-4 text-sm text-neutral-500">
-            Last scanned {new Date(website.scanContext.scannedAt).toLocaleString()} via {website.scanContext.source}
+            Last scanned {new Date(website.scanContext.scannedAt).toLocaleString()} · {website.scanContext.sourceLabel}
             {website.scanContext.extensionVersion ? ` (extension ${website.scanContext.extensionVersion})` : ''}
           </p>
         )}

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Manipulative Banner Fixture Site</title>
+    <style>
+      .cookie-banner.blocks-page-access {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.85);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+      }
+      .cookie-banner button {
+        margin: 0.5rem;
+        padding: 1rem 2rem;
+        font-size: 1.1rem;
+      }
+      .cookie-banner .reject {
+        font-size: 0.8rem;
+        padding: 0.25rem 0.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Manipulative banner fixture site</h1>
+      <p>The consent banner only exposes a prominent accept action.</p>
+    </main>
+    <div class="cookie-banner blocks-page-access" role="dialog">
+      <div>
+        <p>We use cookies to improve your experience. Please review our cookie consent choices.</p>
+        <button type="button">Accept All Cookies</button>
+        <button type="button" class="reject">Manage preferences</button>
+        <label><input type="checkbox" checked /> Advertising</label>
+      </div>
+    </div>
+    <footer>
+      <a href="/privacy.html">Cookie Policy</a>
+    </footer>
+  </body>
+</html>
