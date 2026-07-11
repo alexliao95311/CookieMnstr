@@ -3,12 +3,12 @@ name: cookiemnstr
 services:
   db:
     image: postgres:16-alpine
+    env_file:
+      - .env
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-cookiemnstr}
       POSTGRES_USER: ${POSTGRES_USER:-cookiemnstr}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cookiemnstr}
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -21,6 +21,9 @@ services:
     build:
       context: ./backend
       target: development
+    env_file:
+      - .env
+      - backend/.env
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cookiemnstr}:${POSTGRES_PASSWORD:-cookiemnstr}@db:5432/${POSTGRES_DB:-cookiemnstr}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5434}
@@ -35,6 +38,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    command: ["sh", "-c", "alembic upgrade head && python -m app.seed.demo_data && uvicorn app.main:app --host 0.0.0.0 --port 5433 --reload"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5433/health')"]
       interval: 10s
@@ -45,6 +49,8 @@ services:
     build:
       context: ./apps/website
       target: development
+    env_file:
+      - apps/website/.env
     environment:
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:5433}
     ports:
@@ -62,6 +68,8 @@ services:
       target: build
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:5433}
+    env_file:
+      - apps/extension/.env
     environment:
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:5433}
     volumes:

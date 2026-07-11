@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -23,3 +25,15 @@ def get_or_create(db: Session, domain: str, display_name: str | None = None) -> 
     db.add(website)
     db.flush()
     return website
+
+
+def update_website_from_scan(
+    website: Website,
+    score: int,
+    grade: str,
+    scanned_at: datetime,
+) -> None:
+    website.current_score = score
+    website.current_grade = grade
+    website.last_scanned_at = scanned_at
+    website.updated_at = datetime.now(scanned_at.tzinfo)

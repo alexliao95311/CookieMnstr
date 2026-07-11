@@ -8,7 +8,7 @@ This one command reads `docker-compose.yml` + the root `.env` and builds/starts 
 
 | Service    | What it runs                                                                 | Port                     |
 |------------|-------------------------------------------------------------------------------|--------------------------|
-| `db`       | `postgres:16-alpine`, database `cookiemnstr`                                | `localhost:5432`         |
+| `db`       | `postgres:16-alpine`, database `cookiemnstr`                                | internal only            |
 | `backend`  | FastAPI backend, `uvicorn app.main:app --reload` (waits for `db` to be healthy) | `localhost:5433` (docs at `/docs`) |
 | `website`  | Vite dev server for the public website (waits for `backend` to be healthy)    | `localhost:5434`         |
 | `extension`| `npm run build`, writes the extension bundle, then the container exits       | writes to `apps/extension/dist` (no port) |
@@ -40,11 +40,9 @@ Only use this if Docker isn't available. Requires **Node >= 20.19** (`nvm instal
 One-time setup:
 
 ```bash
-cp .env.example .env
-cp backend/.env.example backend/.env
-cp apps/website/.env.example apps/website/.env
-cp apps/extension/.env.example apps/extension/.env
-# then fill in OPENROUTER_API_KEY in backend/.env
+# Root .env powers Docker Compose and shared secrets.
+# backend/.env powers local backend-only runs.
+# apps/website/.env and apps/extension/.env set VITE_API_BASE_URL.
 
 cd backend && python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt && cd ..
 cd apps/website && npm install && cd ../..
