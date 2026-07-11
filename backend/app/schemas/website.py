@@ -44,6 +44,7 @@ class ScanContextRead(BaseModel):
     scanned_at: datetime
     extension_version: str | None
     source: str
+    source_label: str
 
 
 class PositivePracticeRead(BaseModel):

@@ -16,7 +16,7 @@ from app.schemas.website import (
     Warning,
     WebsiteSummary,
 )
-from app.seed.constants import is_demo_domain
+from app.seed.constants import is_demo_domain, scan_source_label
 from app.services.ranking import (
     build_rankings,
     category_display_name,
@@ -124,6 +124,7 @@ def scan_context_from_scan(scan: Scan | None) -> ScanContextRead | None:
         scanned_at=scan.created_at,
         extension_version=scan.extension_version,
         source=scan.source,
+        source_label=scan_source_label(scan.source),
     )
 
 

@@ -64,6 +64,7 @@ export interface ScanContext {
   scannedAt: string
   extensionVersion: string | null
   source: string
+  sourceLabel: string
 }
 
 export interface WebsiteSummary {

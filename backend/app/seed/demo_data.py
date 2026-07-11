@@ -14,6 +14,8 @@ from app.models.scan import Scan
 from app.models.website import Website
 from app.repositories.scan_repository import latest_scan
 from app.repositories.website_repository import get_by_domain, update_website_from_scan
+from app.seed.constants import DEMO_DOMAINS
+from app.seed.fixture_seed import seed_scan_from_fixture
 from app.services.comparison_engine import apply_comparison_to_scan, behavior_from_scan, compare_policy_to_behavior
 from app.services.scorer import grade_for_score
 from tests.comparison_fixtures import questionable_advertising_analysis, transparent_advertising_analysis
@@ -30,6 +32,7 @@ def _upsert_scan(db, domain: str, payload: dict, *, extra_raw: dict | None = Non
         "domain": domain,
         "scanned_at": payload["scanned_at"],
         "extension_version": payload.get("extension_version"),
+        "data_origin": "seed",
         "cookie_summary": payload["cookie_summary"],
         "trackers": payload["trackers"],
         "consent_banner": payload["consent_banner"],
@@ -42,7 +45,7 @@ def _upsert_scan(db, domain: str, payload: dict, *, extra_raw: dict | None = Non
 
     scan = Scan(
         website_id=website.id,
-        source="extension",
+        source="seed",
         extension_version=payload.get("extension_version"),
         raw_summary=raw_summary,
         score=payload["final_score"],
@@ -82,16 +85,58 @@ def seed_demo_data() -> None:
             ("news-demo.com", "News Demo Daily", "news"),
             ("finance-demo.com", "Finance Demo Bank", "finance"),
             ("productivity-demo.com", "Productivity Demo App", "productivity"),
+            ("clean-demo.com", "Clean Demo Site", "productivity"),
+            ("analytics-demo.com", "Analytics Demo Site", "news"),
+            ("banner-demo.com", "Banner Demo Site", "social"),
+            ("mismatch-demo.com", "Mismatch Demo Site", "ecommerce"),
+            ("social-demo.com", "Social Demo Network", "social"),
+            ("ecommerce-demo.com", "Ecommerce Demo Store", "ecommerce"),
+            ("minimal-demo.com", "Minimal Demo Site", "productivity"),
+            ("tracker-heavy-demo.com", "Tracker Heavy Demo", "news"),
+            ("consent-demo.com", "Consent Demo Site", "finance"),
+            ("privacy-strong-demo.com", "Privacy Strong Demo", "finance"),
+            ("retail-demo.com", "Retail Demo Shop", "ecommerce"),
+            ("media-demo.com", "Media Demo Publisher", "news"),
+            ("health-demo.com", "Health Demo Portal", "finance"),
         ]
+        assert len(demo_sites) >= 15
         for domain, display_name, category in demo_sites:
+            if domain not in DEMO_DOMAINS:
+                raise RuntimeError(f"{domain} missing from DEMO_DOMAINS")
             db.add(Website(domain=domain, display_name=display_name, category=category))
         db.flush()
 
+        seed_scan_from_fixture(
+            db,
+            domain="clean-demo.com",
+            display_name="Clean Demo Site",
+            category="productivity",
+            fixture_name="clean-site",
+        )
+        seed_scan_from_fixture(
+            db,
+            domain="analytics-demo.com",
+            display_name="Analytics Demo Site",
+            category="news",
+            fixture_name="analytics-heavy",
+        )
+        seed_scan_from_fixture(
+            db,
+            domain="banner-demo.com",
+            display_name="Banner Demo Site",
+            category="social",
+            fixture_name="manipulative-banner",
+        )
+        seed_scan_from_fixture(
+            db,
+            domain="mismatch-demo.com",
+            display_name="Mismatch Demo Site",
+            category="ecommerce",
+            fixture_name="policy-mismatch",
+        )
+
         transparent_payload = _valid_scan_payload("transparent-demo.com")
-        transparent_payload["consent_banner"] = {
-            "detected": True,
-            "signals": [],
-        }
+        transparent_payload["consent_banner"] = {"detected": True, "signals": []}
         for score, day in [(88, 1), (91, 2), (85, 3)]:
             day_payload = dict(transparent_payload)
             day_payload["final_score"] = score
@@ -159,11 +204,21 @@ def seed_demo_data() -> None:
             ("news-demo.com", 84),
             ("finance-demo.com", 76),
             ("productivity-demo.com", 92),
+            ("social-demo.com", 81),
+            ("ecommerce-demo.com", 86),
+            ("minimal-demo.com", 94),
+            ("tracker-heavy-demo.com", 72),
+            ("consent-demo.com", 78),
+            ("privacy-strong-demo.com", 90),
+            ("retail-demo.com", 83),
+            ("media-demo.com", 80),
+            ("health-demo.com", 77),
         ]:
             payload = _valid_scan_payload(domain)
-            payload["trackers"] = []
-            payload["cookie_summary"]["by_category"]["advertising"] = 0
-            payload["deductions"] = []
+            payload["trackers"] = [] if domain in {"minimal-demo.com", "privacy-strong-demo.com"} else payload["trackers"]
+            if domain in {"minimal-demo.com", "privacy-strong-demo.com"}:
+                payload["cookie_summary"]["by_category"]["advertising"] = 0
+                payload["deductions"] = []
             payload["final_score"] = score
             payload["grade"] = grade_for_score(score)
             _upsert_scan(db, domain, payload)
@@ -188,7 +243,7 @@ def seed_demo_data() -> None:
         apply_comparison_to_scan(questionable_scan, questionable_website, warnings)
 
         db.commit()
-        print("Seeded demonstration websites.")
+        print(f"Seeded {len(demo_sites)} demonstration websites.")
     finally:
         db.close()
 
