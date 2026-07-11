@@ -1,11 +1,147 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ScoreCard } from '../components/ScoreCard'
 import { ContributePanel } from '../components/ContributePanel'
 import { CookieTable } from '../components/CookieTable'
 import { TrackerList } from '../components/TrackerList'
 import { WarningList } from '../components/WarningList'
+import { useActiveScan } from '../lib/useActiveScan'
 import type { CookieScanResult } from '../types/cookies'
-import type { ScanResult } from '../types/scans'
+import type { DiscoveredPolicy, PolicyGroup } from '../types/policies'
+import type { ConsentBannerFinding } from '../types/scans'
+import type { DetectedTracker } from '../types/trackers'
+
+const SEVERITY_COLORS: Record<ConsentBannerFinding['warnings'][number]['severity'], string> = {
+  low: 'text-neutral-500',
+  medium: 'text-amber-600',
+  high: 'text-red-600',
+}
+
+function ConsentBannerPanel({ consentBanner }: { consentBanner: ConsentBannerFinding }) {
+  if (!consentBanner.detected) {
+    return (
+      <p className="text-sm text-neutral-500">
+        No cookie consent banner was detected on this page.
+      </p>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {consentBanner.actions.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {consentBanner.actions.map((action) => (
+            <span
+              key={action.type}
+              className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-neutral-600"
+            >
+              {action.label}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {consentBanner.warnings.length === 0 ? (
+        <p className="text-sm text-neutral-500">No consent-banner warning signals were found.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {consentBanner.warnings.map((warning, index) => (
+            <li key={`${warning.type}-${index}`} className="rounded-md border border-neutral-200 p-3 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-neutral-900">{warning.explanation}</span>
+                <span className={`text-xs font-semibold uppercase ${SEVERITY_COLORS[warning.severity]}`}>
+                  {warning.severity}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-neutral-500">{warning.evidence}</p>
+              <p className="mt-1 text-xs uppercase tracking-wide text-neutral-400">
+                Confidence: {warning.confidence}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+const POLICY_GROUP_LABELS: [keyof DiscoveredPolicy, string][] = [
+  ['privacyPolicy', 'Privacy policy'],
+  ['cookiePolicy', 'Cookie policy'],
+  ['privacyChoices', 'Privacy choices / do not sell'],
+  ['terms', 'Terms'],
+]
+
+function PolicyGroupCard({ label, group }: { label: string; group: PolicyGroup }) {
+  const [copied, setCopied] = useState(false)
+
+  if (!group.best) {
+    return (
+      <div className="rounded-md border border-neutral-200 p-3">
+        <p className="text-sm font-medium text-neutral-900">{label}</p>
+        <p className="mt-1 text-sm text-neutral-500">No link was discovered on this page.</p>
+      </div>
+    )
+  }
+
+  const { best } = group
+
+  async function copyUrl() {
+    try {
+      await navigator.clipboard.writeText(best.url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      // Clipboard access can fail silently in some contexts; nothing to recover.
+    }
+  }
+
+  return (
+    <div className="rounded-md border border-neutral-200 p-3">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium text-neutral-900">{label}</p>
+        <span className="text-xs text-neutral-500">confidence {best.score}</span>
+      </div>
+      <p className="mt-1 truncate text-sm text-blue-600" title={best.url}>
+        {best.url}
+      </p>
+      <p className="mt-1 text-xs text-neutral-500">
+        Link text: "{best.text}" · {best.reason}
+      </p>
+      <div className="mt-2 flex gap-2">
+        <button
+          type="button"
+          onClick={copyUrl}
+          className="rounded-md border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-100"
+        >
+          {copied ? 'Copied!' : 'Copy URL'}
+        </button>
+        <a
+          href={best.url}
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-md border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-100"
+        >
+          Open policy
+        </a>
+      </div>
+      {group.candidates.length > 1 && (
+        <p className="mt-2 text-xs text-neutral-400">
+          {group.candidates.length - 1} other candidate link(s) found for this category.
+        </p>
+      )}
+    </div>
+  )
+}
+
+function PolicyPanel({ policy }: { policy: DiscoveredPolicy }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {POLICY_GROUP_LABELS.map(([key, label]) => (
+        <PolicyGroupCard key={key} label={label} group={policy[key]} />
+      ))}
+    </div>
+  )
+}
 
 function CookiesPanel({ cookieScan }: { cookieScan: CookieScanResult }) {
   if (cookieScan.status === 'permission_denied') {
@@ -54,6 +190,30 @@ function CookiesPanel({ cookieScan }: { cookieScan: CookieScanResult }) {
   )
 }
 
+function TrackersPanel({ trackers }: { trackers: DetectedTracker[] }) {
+  const stats: [string, number][] = [
+    ['Total trackers', trackers.length],
+    ['Analytics', trackers.filter((t) => t.category === 'analytics').length],
+    ['Advertising', trackers.filter((t) => t.category === 'advertising').length],
+    ['Session recording', trackers.filter((t) => t.category === 'session_recording').length],
+    ['High risk', trackers.filter((t) => t.riskLevel === 'high').length],
+  ]
+
+  return (
+    <div className="flex flex-col gap-4">
+      <dl className="grid grid-cols-3 gap-2 text-sm">
+        {stats.map(([label, value]) => (
+          <div key={label} className="rounded-md border border-neutral-200 p-2">
+            <dt className="text-xs text-neutral-500">{label}</dt>
+            <dd className="font-semibold text-neutral-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <TrackerList trackers={trackers} />
+    </div>
+  )
+}
+
 type TabId = 'overview' | 'cookies' | 'trackers' | 'policy' | 'warnings'
 
 const TABS: { id: TabId; label: string }[] = [
@@ -64,60 +224,9 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'warnings', label: 'Warnings' },
 ]
 
-function activeTabDomain(): Promise<string | null> {
-  return new Promise((resolve) => {
-    chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
-      try {
-        resolve(tab?.url ? new URL(tab.url).hostname : null)
-      } catch {
-        resolve(null)
-      }
-    })
-  })
-}
-
 export function SidePanel() {
-  const [domain, setDomain] = useState<string | null>(null)
-  const [result, setResult] = useState<ScanResult | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { domain, result, loading, rescan } = useActiveScan()
   const [activeTab, setActiveTab] = useState<TabId>('overview')
-
-  function load() {
-    setLoading(true)
-    activeTabDomain().then((activeDomain) => {
-      setDomain(activeDomain)
-      if (!activeDomain) {
-        setLoading(false)
-        return
-      }
-      chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULT', domain: activeDomain }, (response) => {
-        setResult(response?.result ?? null)
-        setLoading(false)
-      })
-    })
-  }
-
-  useEffect(() => {
-    load()
-
-    function onMessage(message: { type: string; domain?: string; result?: ScanResult }) {
-      if (message.type === 'SCAN_RESULT_UPDATED' && message.domain === domain) {
-        setResult(message.result ?? null)
-      }
-    }
-    chrome.runtime.onMessage.addListener(onMessage)
-    return () => chrome.runtime.onMessage.removeListener(onMessage)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  function rescan() {
-    if (!domain) return
-    setLoading(true)
-    chrome.runtime.sendMessage({ type: 'REQUEST_RESCAN', domain }, (response) => {
-      setResult(response?.result ?? null)
-      setLoading(false)
-    })
-  }
 
   return (
     <div className="flex flex-col gap-4 p-5">
@@ -186,23 +295,26 @@ export function SidePanel() {
 
           {activeTab === 'cookies' && <CookiesPanel cookieScan={result.cookieScan} />}
 
-          {activeTab === 'trackers' && <TrackerList trackers={result.trackers} />}
+          {activeTab === 'trackers' && <TrackersPanel trackers={result.trackers} />}
 
-          {activeTab === 'policy' &&
-            (result.policy.best ? (
-              <a
-                href={result.policy.best.url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-sm text-blue-600 underline"
-              >
-                {result.policy.best.url}
-              </a>
-            ) : (
-              <p className="text-sm text-neutral-500">No privacy policy link was discovered.</p>
-            ))}
+          {activeTab === 'policy' && <PolicyPanel policy={result.policy} />}
 
-          {activeTab === 'warnings' && <WarningList deductions={result.score.deductions} />}
+          {activeTab === 'warnings' && (
+            <div className="flex flex-col gap-6">
+              <section>
+                <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+                  Consent banner
+                </h2>
+                <ConsentBannerPanel consentBanner={result.consentBanner} />
+              </section>
+              <section>
+                <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+                  Score deductions
+                </h2>
+                <WarningList deductions={result.score.deductions} />
+              </section>
+            </div>
+          )}
         </div>
       )}
     </div>

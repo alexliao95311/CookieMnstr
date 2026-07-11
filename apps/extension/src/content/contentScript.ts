@@ -1,5 +1,5 @@
 import { scanForTrackers, observeTrackers } from './detectTrackers'
-import { discoverPolicies } from './detectPolicies'
+import { discoverPolicies, observePolicyLinks } from './detectPolicies'
 import { detectConsentBanner } from './detectConsentBanner'
 import type { ExtensionMessage } from '../types/messages'
 
@@ -32,6 +32,7 @@ function init(): void {
   sendPageInfo()
   sendScanResult()
   observeTrackers(() => sendScanResult())
+  observePolicyLinks(() => sendScanResult())
 }
 
 if (document.readyState === 'loading') {
