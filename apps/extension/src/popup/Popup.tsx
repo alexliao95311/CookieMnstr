@@ -1,4 +1,3 @@
-import { ContributePanel } from '../components/ContributePanel'
 import { ScoreCard } from '../components/ScoreCard'
 import { useActiveScan } from '../lib/useActiveScan'
 
@@ -34,8 +33,6 @@ export function Popup() {
       )}
 
       {!loading && domain && result && <ScoreCard score={result.score} domain={domain} />}
-
-      <ContributePanel domain={domain} />
 
       <button
         type="button"

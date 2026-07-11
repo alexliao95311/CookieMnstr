@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { ScoreCard } from '../components/ScoreCard'
 import { ContributePanel } from '../components/ContributePanel'
+import { NextStepsPanel } from '../components/NextStepsPanel'
 import { CookieTable } from '../components/CookieTable'
 import { PolicyAiAnalysis } from '../components/PolicyAiAnalysis'
 import { TrackerList } from '../components/TrackerList'
 import { WarningList } from '../components/WarningList'
 import { useActiveScan } from '../lib/useActiveScan'
+import { generateNextSteps } from '../lib/nextSteps'
 import type { CookieCounts, CookieScanResult } from '../types/cookies'
 import type { DiscoveredPolicy, PolicyGroup } from '../types/policies'
 import type { ConsentBannerFinding } from '../types/scans'
@@ -348,6 +350,7 @@ export function SidePanel() {
                   <dd className="text-lg font-semibold text-neutral-900">{result.score.deductions.length}</dd>
                 </div>
               </dl>
+              <NextStepsPanel steps={generateNextSteps(result)} />
             </div>
           )}
 
