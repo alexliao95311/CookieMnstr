@@ -18,6 +18,36 @@ function safely<T>(label: string, fallback: T, fn: () => T): T {
   }
 }
 
+let stopObservers: (() => void) | null = null
+
+function isExtensionContextValid(): boolean {
+  try {
+    return Boolean(chrome.runtime?.id)
+  } catch {
+    return false
+  }
+}
+
+/** Reloading/updating the extension while this content script is still
+ * attached to an old tab makes every chrome.runtime.* call throw
+ * "Extension context invalidated" — there is nothing to recover, so stop
+ * observing (the tab's next navigation gets a fresh content script) instead
+ * of leaving an uncaught error on every future mutation. */
+function safeSendMessage(message: ExtensionMessage): void {
+  if (!isExtensionContextValid()) {
+    stopObservers?.()
+    stopObservers = null
+    return
+  }
+  try {
+    chrome.runtime.sendMessage(message)
+  } catch (error) {
+    console.warn('[CookieMnstr] could not reach the extension background (likely reloaded)', error)
+    stopObservers?.()
+    stopObservers = null
+  }
+}
+
 function sendPageInfo(): void {
   const message: ExtensionMessage = {
     type: 'PAGE_INFO',
@@ -27,7 +57,7 @@ function sendPageInfo(): void {
       capturedAt: new Date().toISOString(),
     },
   }
-  chrome.runtime.sendMessage(message)
+  safeSendMessage(message)
 }
 
 function sendScanResult(): void {
@@ -44,14 +74,18 @@ function sendScanResult(): void {
     domain: window.location.hostname,
     payload: { trackers, policy, consentBanner },
   }
-  chrome.runtime.sendMessage(message)
+  safeSendMessage(message)
 }
 
 function init(): void {
   sendPageInfo()
   sendScanResult()
-  observeTrackers(() => sendScanResult())
-  observePolicyLinks(() => sendScanResult())
+  const stopTrackerObserver = observeTrackers(() => sendScanResult())
+  const stopPolicyObserver = observePolicyLinks(() => sendScanResult())
+  stopObservers = () => {
+    stopTrackerObserver()
+    stopPolicyObserver()
+  }
 }
 
 if (document.readyState === 'loading') {
