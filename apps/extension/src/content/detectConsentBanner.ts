@@ -61,7 +61,10 @@ function isVisible(el: Element): boolean {
   let current: Element | null = el
   while (current) {
     const style = window.getComputedStyle(current)
-    if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) {
+    // An unset opacity computes to '' (not '1') in some environments (e.g.
+    // jsdom) — only treat it as hidden when a numeric 0 was actually set.
+    const isFullyTransparent = style.opacity !== '' && Number(style.opacity) === 0
+    if (style.display === 'none' || style.visibility === 'hidden' || isFullyTransparent) {
       return false
     }
     current = current.parentElement
