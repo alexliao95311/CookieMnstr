@@ -24,19 +24,13 @@ the purpose of a cookie whose name isn't in the local pattern list.
 
 ## Screenshots
 
-| | |
-|---|---|
-| ![Popup](docs/screenshots/popup.png) | ![Side panel overview](docs/screenshots/sidepanel-overview.png) |
-| Toolbar popup — grade at a glance | Side panel — Overview |
-| ![Cookies tab](docs/screenshots/sidepanel-cookies.png) | ![Trackers tab](docs/screenshots/sidepanel-trackers.png) |
-| Cookies tab, with AI-explained purposes | Trackers tab |
-| ![Policy AI analysis](docs/screenshots/sidepanel-policy.png) | ![Full-page analysis](docs/screenshots/analysis-page.png) |
-| Policy tab — AI analysis, flags, and highlights | Full-page "open in new tab" analysis view |
-| ![Public website home](docs/screenshots/website-home.png) | ![Public website rankings](docs/screenshots/website-rankings.png) |
-| Public website — search | Public website — rankings |
+<p align="center">
+  <img src="apps/website/public/websitess.png" alt="CookieMnstr public website" width="100%" />
+</p>
 
-*(Placeholders — see [`docs/screenshots/README.md`](docs/screenshots/README.md) for exactly what
-to capture and drop in.)*
+<p align="center">
+  <img src="apps/extension/public/extenionss.png" alt="CookieMnstr Chrome extension" width="100%" />
+</p>
 
 ---
 
@@ -248,7 +242,6 @@ cookiemnstr/
 │   ├── Dockerfile
 │   └── requirements.txt
 │
-├── docs/screenshots/
 ├── docker-compose.yml
 ├── NOTES.md               # quick-start + what each Docker service does
 ├── PROGRESS.md            # running build log
