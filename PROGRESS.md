@@ -183,3 +183,53 @@ dynamic-link `MutationObserver` firing/not-firing correctly), full `npm run buil
 page — a policy link with unusual wording and no recognizable URL segment won't be found;
 "Legal" as a fallback signal is intentionally weak and can be wrong (e.g. a page whose only
 "Legal" link is a trademark notice, not a privacy policy).
+
+## Step 6: Consent-banner analyzer — DONE
+
+Observational only, never a legal-compliance claim — every warning is phrased as "detected on
+page," and no button is ever auto-clicked.
+
+- `types/scans.ts`: replaced the old flat `ConsentBannerSignal` with `ConsentBannerAction`
+  (type + label — accept_all/reject_all/manage_preferences/close/save_choices) and
+  `ConsentBannerWarning` (type, severity, explanation, evidence, confidence — all 5 required
+  fields, evidence and confidence now genuinely independent instead of description doing double
+  duty). `ConsentBannerFinding` is now `{ detected, actions, warnings }`.
+- `content/detectConsentBanner.ts`: banner candidates are now scored (known CMP id/class
+  patterns like OneTrust/Cookiebot/Didomi/Osano, `role="dialog"`/`alertdialog`, fixed/sticky
+  positioning, and text keywords each contribute), not just "first div whose text matches" —
+  picks the highest-scoring visible element. Actions now include Close and Save choices, not
+  just Accept/Reject/Manage. Added `manipulative_wording` detection (implied-consent-by-browsing
+  phrasing, uncheck-to-opt-out double negatives, "clicking anywhere counts as accept").
+  `no_visible_reject`/`reject_requires_more_steps` now check actual visibility of the reject
+  button (walking the ancestor chain for computed style), not just its presence in the DOM — a
+  reject button hidden inside a collapsed preferences panel now correctly still triggers the
+  warning.
+- **Bug found while writing tests, fixed:** the visibility check used
+  `Number(style.opacity) === 0` to detect fully-transparent elements. `Number('') === 0` is
+  `true` in JS, and jsdom (unlike real Chrome) computes unset opacity as `''`, not `'1'` — so
+  every element with no explicit opacity registered as invisible. Real Chrome doesn't hit this
+  (it always returns `'1'`), but it made the analyzer untestable and was a latent correctness
+  bug for any hypothetical CSS setup relying on opacity inheritance. Fixed to only treat opacity
+  as 0 when it's actually a parseable numeric string, not empty.
+- `lib/scoring.ts`: `scoreConsentBanner` now reads `finding.warnings` directly (each warning
+  already carries its own severity/evidence/confidence — no more re-deriving confidence from
+  severity).
+- `sidepanel/SidePanel.tsx`: Warnings tab now shows a dedicated consent-banner section (detected
+  actions as chips, then each warning with its own severity/evidence/confidence) above the
+  existing aggregate score-deduction list.
+- Added `apps/extension/dev/fixtures/consent-banners.html` — a standalone page (no build step)
+  with a toggle between a balanced banner (equal Accept/Reject, no preselection, plain wording)
+  and an intentionally manipulative one (prominent Accept, Reject buried behind a collapsed
+  "manage preferences" panel, preselected marketing checkbox, implied-consent-by-browsing
+  wording, near-fullscreen overlay), plus an unrelated button outside both banners to visually
+  confirm it's ignored.
+
+**Verified:** `tsc -b` clean, `vitest run` 57/57 passing (13 new: dialog-role detection,
+known-selector detection, no_visible_reject, reject-hidden-behind-collapsed-panel, accept
+visually prominent, preselected checkboxes, blocks_page_access, both manipulative-wording
+patterns, ignoring buttons outside the banner, and a check that no button is ever clicked), full
+`npm run build` unchanged.
+
+**Limitations:** manipulative-wording detection is a small curated pattern list, not real
+language understanding — unusual phrasing that isn't in the list won't be flagged, and the tool
+never asserts a page *is* non-compliant, only that a pattern was observed.
