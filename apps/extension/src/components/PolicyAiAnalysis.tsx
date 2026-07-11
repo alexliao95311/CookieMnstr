@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { analyzePolicy } from '../lib/api'
 import { derivePolicyFlags } from '../lib/policyFlags'
+import { getCachedPolicyAnalysis, saveCachedPolicyAnalysis } from '../lib/storage'
 import { PolicyFlagsList, PolicyFullBreakdown, PolicyHighlightsGrid } from './PolicyAnalysisDetails'
 import type { CookieCounts } from '../types/cookies'
 import type { PolicyAnalyzeResponse } from '../types/policyAnalysis'
@@ -25,10 +26,29 @@ export function PolicyAiAnalysis({
   defaultExpanded?: boolean
   onOpenInNewTab?: () => void
 }) {
-  const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'done'>('idle')
+  const [status, setStatus] = useState<'checking' | 'idle' | 'loading' | 'error' | 'done'>('checking')
   const [error, setError] = useState('')
   const [analysis, setAnalysis] = useState<PolicyAnalyzeResponse | null>(null)
   const [expanded, setExpanded] = useState(defaultExpanded)
+
+  // A card that was already analyzed elsewhere (the side panel, or a
+  // previous visit to this same "open in new tab" page) should show that
+  // result immediately rather than making the user re-click and re-wait.
+  useEffect(() => {
+    let cancelled = false
+    getCachedPolicyAnalysis(policyUrl).then((cached) => {
+      if (cancelled) return
+      if (cached) {
+        setAnalysis(cached)
+        setStatus('done')
+      } else {
+        setStatus('idle')
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [policyUrl])
 
   async function runAnalysis() {
     setStatus('loading')
@@ -37,10 +57,15 @@ export function PolicyAiAnalysis({
       const response = await analyzePolicy(domain, policyUrl)
       setAnalysis(response)
       setStatus('done')
+      saveCachedPolicyAnalysis(policyUrl, response).catch(() => {})
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Analysis failed')
       setStatus('error')
     }
+  }
+
+  if (status === 'checking') {
+    return null
   }
 
   if (status === 'idle') {
@@ -111,6 +136,13 @@ export function PolicyAiAnalysis({
           className="text-xs font-medium text-neutral-900 hover:text-golden"
         >
           {expanded ? 'Hide full breakdown' : 'Show full breakdown'}
+        </button>
+        <button
+          type="button"
+          onClick={runAnalysis}
+          className="text-xs font-medium text-neutral-500 hover:underline"
+        >
+          Re-analyze
         </button>
         {onOpenInNewTab && (
           <button type="button" onClick={onOpenInNewTab} className="text-xs font-medium text-neutral-900 hover:text-golden">

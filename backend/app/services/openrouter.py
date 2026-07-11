@@ -220,3 +220,85 @@ async def extract_structured_policy_analysis(
 # Backward-compatible alias used by older imports.
 async def extract_policy_claims(policy_text: str) -> StructuredPolicyAnalysis:
     return await extract_structured_policy_analysis(policy_text)
+
+
+MAX_COOKIE_NAME_CHARS = 200
+MAX_COOKIE_PURPOSE_CHARS = 60
+
+COOKIE_SYSTEM_PROMPT = """You label what a browser cookie is likely used for, based only on its
+name (and optionally the domain that set it) — never its value, which you are not given.
+
+Rules:
+- Respond with a single JSON object and no other text, markdown, or explanation.
+- The JSON shape is exactly: {"purpose": "..."}
+- purpose must be a short label, not a sentence: 2-6 words, lowercase, no ending period.
+- Do not start with "likely", "appears to", "used for", "used to", or any other lead-in — just
+  the words describing the purpose. Example: "language preference" not "used to store language
+  preference" or "Likely used to manage language preferences."
+- Use plain, everyday words a non-technical person would understand. Avoid jargon like
+  "localization", "session persistence", "authentication token" — prefer "remembers your
+  language", "keeps you logged in", "login info" instead.
+- If you cannot tell anything from the name, respond with: unknown purpose
+- Do not name a specific company or product unless it is unambiguous from the cookie name itself."""
+
+_cookie_purpose_cache: dict[str, str] = {}
+
+
+def get_cached_cookie_purpose(name: str) -> str | None:
+    return _cookie_purpose_cache.get(name.lower())
+
+
+def cache_cookie_purpose(name: str, purpose: str) -> None:
+    _cookie_purpose_cache[name.lower()] = purpose
+
+
+def clear_cookie_purpose_cache() -> None:
+    _cookie_purpose_cache.clear()
+
+
+async def explain_cookie_purpose(name: str, domain: str | None = None) -> str:
+    """Asks an LLM for a short, one-sentence guess at a cookie's purpose from
+    its name alone — used only as a fallback when the local pattern list in
+    data/cookiePatterns.ts (mirrored by classify/describe_cookie_name) has no
+    match. Never given the cookie's value."""
+    cached = get_cached_cookie_purpose(name)
+    if cached is not None:
+        return cached
+
+    settings = get_settings()
+    if not settings.openrouter_api_key:
+        raise OpenRouterError("OPENROUTER_API_KEY is not configured")
+
+    user_content = f'Cookie name: "{name[:MAX_COOKIE_NAME_CHARS]}"'
+    if domain:
+        user_content += f'\nSet by domain: "{domain}"'
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        try:
+            response = await client.post(
+                OPENROUTER_URL,
+                headers={
+                    "Authorization": f"Bearer {settings.openrouter_api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": settings.openrouter_model,
+                    "response_format": {"type": "json_object"},
+                    "messages": [
+                        {"role": "system", "content": COOKIE_SYSTEM_PROMPT},
+                        {"role": "user", "content": user_content},
+                    ],
+                },
+            )
+            response.raise_for_status()
+            payload = response.json()
+            content = payload["choices"][0]["message"]["content"]
+            parsed = json.loads(content)
+            purpose = str(parsed.get("purpose", "")).strip()[:MAX_COOKIE_PURPOSE_CHARS]
+            if not purpose:
+                raise ValueError("empty purpose in model output")
+        except (KeyError, IndexError, json.JSONDecodeError, ValueError, httpx.HTTPError) as exc:
+            raise OpenRouterError(f"OpenRouter returned an unparseable response: {exc}") from exc
+
+    cache_cookie_purpose(name, purpose)
+    return purpose

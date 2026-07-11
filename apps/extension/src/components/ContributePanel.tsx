@@ -67,6 +67,9 @@ export function ContributePanel({
   const content = (
     <>
       <label className="flex items-start gap-2.5 text-sm text-neutral-700">
+  return (
+    <div className="rounded-xl border border-border bg-surface/60 p-3">
+      <label className="flex items-start gap-2 text-sm text-neutral-700">
         <input
           type="checkbox"
           checked={enabled}

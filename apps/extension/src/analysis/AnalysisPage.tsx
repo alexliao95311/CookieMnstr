@@ -48,11 +48,23 @@ export function AnalysisPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 p-8">
-      <header>
-        <h1 className="text-xl font-semibold text-neutral-900">Policy analysis</h1>
-        <p className="mt-1 text-sm text-neutral-500">{domain || 'Unknown site'}</p>
+    <div className="min-h-screen bg-page text-ink">
+      <header className="sticky top-0 z-10 border-b border-border bg-card/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-6 py-4 sm:px-10">
+          <img src="/logo.png" alt="" className="h-10 w-10 object-contain" />
+          <div>
+            <p className="text-base font-semibold tracking-tight text-imperial">CookieMnstr</p>
+            <p className="text-xs text-muted">Policy analysis</p>
+          </div>
+        </div>
       </header>
+
+      <main className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-10 sm:px-10">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-steel">Policy report</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-imperial">Understand what the policy says</h1>
+          <p className="mt-2 text-sm text-muted">AI-assisted disclosure summary for {domain || 'an unknown site'}.</p>
+        </div>
 
       {groups.length === 0 && (
         <p className="text-sm text-neutral-500">No policy links were passed to this page.</p>
@@ -60,15 +72,15 @@ export function AnalysisPage() {
 
       <div className="flex flex-col gap-6">
         {groups.map((group) => (
-          <section key={group.url} className="rounded-lg border border-neutral-200 p-5">
+          <section key={group.url} className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-neutral-900">{group.label}</h2>
+              <h2 className="text-base font-semibold text-imperial">{group.label}</h2>
             </div>
             <a
               href={group.url}
               target="_blank"
               rel="noreferrer"
-              className="mt-1 block truncate text-sm text-blue-600 hover:underline"
+              className="mt-1 block truncate text-sm text-imperial-light hover:underline"
             >
               {group.url}
             </a>
@@ -82,6 +94,7 @@ export function AnalysisPage() {
           </section>
         ))}
       </div>
+      </main>
     </div>
   )
 }

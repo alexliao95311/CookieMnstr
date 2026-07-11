@@ -301,6 +301,7 @@ export function SidePanel() {
           Rescan
         </button>
       </div>
+      </header>
 
       {loading && <p className="text-sm text-neutral-500">Loading…</p>}
 
@@ -358,6 +359,7 @@ export function SidePanel() {
           </div>
         </>
       )}
+      </main>
     </div>
   )
 }

@@ -35,6 +35,11 @@ export function Popup() {
       >
         View full report
       </button>
+      </main>
+
+      <footer className="border-t border-border bg-surface/70 px-4 py-2 text-center text-[10px] text-muted">
+        Privacy signals, not legal advice.
+      </footer>
     </div>
   )
 }
