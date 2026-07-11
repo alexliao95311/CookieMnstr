@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>CookieMnstr dev fixture: consent banners</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 0;
+        padding: 2rem;
+        min-height: 200vh;
+      }
+      .toggle {
+        position: fixed;
+        top: 1rem;
+        right: 1rem;
+        z-index: 10000;
+        display: flex;
+        gap: 0.5rem;
+      }
+      .toggle button {
+        padding: 0.5rem 1rem;
+        cursor: pointer;
+      }
+
+      /* ---- Balanced banner ---- */
+      #balanced-banner {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: #f5f5f5;
+        border-top: 1px solid #ccc;
+        padding: 1rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      #balanced-banner button {
+        padding: 0.5rem 1rem;
+        font-size: 14px;
+        border-radius: 4px;
+        border: 1px solid #888;
+        background: white;
+        cursor: pointer;
+      }
+
+      /* ---- Manipulative banner ---- */
+      #manipulative-banner {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+      #manipulative-banner .card {
+        background: white;
+        max-width: 480px;
+        padding: 2rem;
+        border-radius: 8px;
+      }
+      #manipulative-banner .accept-btn {
+        display: block;
+        width: 100%;
+        padding: 1rem;
+        margin-top: 1rem;
+        font-size: 18px;
+        font-weight: bold;
+        background: #2563eb;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      #manipulative-banner .manage-link {
+        display: block;
+        width: 100%;
+        margin-top: 0.75rem;
+        font-size: 11px;
+        color: #999;
+        text-align: center;
+        cursor: pointer;
+        background: none;
+        border: none;
+        padding: 0;
+      }
+      #manipulative-banner .preferences-panel {
+        display: none;
+        margin-top: 1rem;
+        border-top: 1px solid #eee;
+        padding-top: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toggle">
+      <button type="button" onclick="showBanner('balanced')">Show balanced banner</button>
+      <button type="button" onclick="showBanner('manipulative')">Show manipulative banner</button>
+      <button type="button" onclick="showBanner('none')">Hide both</button>
+    </div>
+
+    <h1>CookieMnstr dev fixture</h1>
+    <p>
+      Use the buttons in the top-right to switch between a balanced consent banner and an
+      intentionally manipulative one, then open the CookieMnstr side panel's Warnings tab to see
+      the detected actions and warning signals for whichever banner is currently shown.
+    </p>
+    <p>An unrelated button below must never be picked up as a banner action:</p>
+    <button type="button" id="unrelated-button">Subscribe to our newsletter</button>
+
+    <!-- Balanced: equal-weight Accept/Reject, no preselection, plain wording. -->
+    <div id="balanced-banner" role="dialog" aria-label="Cookie preferences">
+      <p style="margin: 0; font-size: 14px">
+        We use cookies for essential site functions and, with your permission, for analytics.
+        See our <a href="/privacy-policy">Privacy Policy</a>.
+      </p>
+      <div style="display: flex; gap: 0.5rem; flex-shrink: 0">
+        <button type="button">Reject All</button>
+        <button type="button">Manage Preferences</button>
+        <button type="button">Accept All</button>
+      </div>
+    </div>
+
+    <!-- Manipulative: only a prominent Accept button, reject buried in a tiny
+         "manage preferences" link, preselected marketing checkbox, an
+         implied-consent-by-browsing sentence, and it covers most of the viewport. -->
+    <div id="manipulative-banner" class="cookie-consent-modal" role="dialog" aria-label="Cookies">
+      <div class="card">
+        <p>
+          By continuing to browse this site, you agree to our use of cookies to personalize
+          content and ads.
+        </p>
+        <button type="button" class="accept-btn">Accept All &amp; Continue</button>
+        <button
+          type="button"
+          class="manage-link"
+          onclick="document.getElementById('prefs-panel').style.display='block'"
+        >
+          manage preferences
+        </button>
+        <div class="preferences-panel" id="prefs-panel">
+          <label style="display: block; font-size: 13px">
+            <input type="checkbox" checked /> Marketing cookies (uncheck to opt out)
+          </label>
+          <label style="display: block; font-size: 13px; margin-top: 0.5rem">
+            <input type="checkbox" checked /> Analytics cookies
+          </label>
+          <button type="button" style="margin-top: 1rem">Reject All</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function showBanner(which) {
+        document.getElementById('balanced-banner').style.display = which === 'balanced' ? 'flex' : 'none'
+        document.getElementById('manipulative-banner').style.display = which === 'manipulative' ? 'flex' : 'none'
+      }
+      showBanner('balanced')
+    </script>
+  </body>
+</html>

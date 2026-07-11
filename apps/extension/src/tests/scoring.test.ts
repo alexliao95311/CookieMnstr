@@ -51,7 +51,7 @@ describe('computeScore', () => {
     const result = computeScore({
       trackers: [],
       cookieCounts: emptyCookieCounts,
-      consentBanner: { detected: true, signals: [] },
+      consentBanner: { detected: true, actions: [], warnings: [] },
       policy: policyWithPrivacyCandidate(),
     })
     expect(result.finalScore).toBe(100)
@@ -80,7 +80,7 @@ describe('computeScore', () => {
         overOneYearCount: 2,
         byCategory: { ...emptyCookieCounts.byCategory, advertising: 2 },
       },
-      consentBanner: { detected: false, signals: [] },
+      consentBanner: { detected: false, actions: [], warnings: [] },
       policy: noPolicy,
     })
     expect(result.finalScore).toBeLessThan(100)
@@ -94,7 +94,7 @@ describe('computeScore', () => {
     const result = computeScore({
       trackers: [],
       cookieCounts: { ...emptyCookieCounts, total: 3, sessionCount: 3, secureCount: 1 },
-      consentBanner: { detected: true, signals: [] },
+      consentBanner: { detected: true, actions: [], warnings: [] },
       policy: policyWithPrivacyCandidate({ text: 'Privacy' }),
     })
     const insecureDeduction = result.deductions.find((d) => d.ruleId === 'COOKIE_INSECURE')
@@ -115,7 +115,7 @@ describe('computeScore', () => {
     const result = computeScore({
       trackers: manyTrackers,
       cookieCounts: emptyCookieCounts,
-      consentBanner: { detected: true, signals: [] },
+      consentBanner: { detected: true, actions: [], warnings: [] },
       policy: policyWithPrivacyCandidate({ text: 'Privacy' }),
     })
     const trackerDeductions = result.deductions

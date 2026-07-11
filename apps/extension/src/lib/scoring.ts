@@ -120,19 +120,19 @@ export function scoreConsentBanner(finding: ConsentBannerFinding): ScoreDeductio
 
   const deductions: ScoreDeduction[] = []
   let used = 0
-  for (const signal of finding.signals) {
+  for (const warning of finding.warnings) {
     const points = capDeduction(
-      signal.severity === 'high' ? 8 : signal.severity === 'medium' ? 5 : 2,
+      warning.severity === 'high' ? 8 : warning.severity === 'medium' ? 5 : 2,
       CATEGORY_CAPS.consentBanner,
       used,
     )
     used += points
     deductions.push({
-      ruleId: `CONSENT_BANNER_${signal.id.toUpperCase()}`,
+      ruleId: `CONSENT_BANNER_${warning.type.toUpperCase()}`,
       points,
-      explanation: signal.description,
-      evidence: signal.description,
-      confidence: signal.severity === 'high' ? 'high' : 'medium',
+      explanation: warning.explanation,
+      evidence: warning.evidence,
+      confidence: warning.confidence,
     })
   }
   return deductions

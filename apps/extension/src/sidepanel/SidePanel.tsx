@@ -6,7 +6,62 @@ import { WarningList } from '../components/WarningList'
 import { useActiveScan } from '../lib/useActiveScan'
 import type { CookieScanResult } from '../types/cookies'
 import type { DiscoveredPolicy, PolicyGroup } from '../types/policies'
+import type { ConsentBannerFinding } from '../types/scans'
 import type { DetectedTracker } from '../types/trackers'
+
+const SEVERITY_COLORS: Record<ConsentBannerFinding['warnings'][number]['severity'], string> = {
+  low: 'text-neutral-500',
+  medium: 'text-amber-600',
+  high: 'text-red-600',
+}
+
+function ConsentBannerPanel({ consentBanner }: { consentBanner: ConsentBannerFinding }) {
+  if (!consentBanner.detected) {
+    return (
+      <p className="text-sm text-neutral-500">
+        No cookie consent banner was detected on this page.
+      </p>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {consentBanner.actions.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {consentBanner.actions.map((action) => (
+            <span
+              key={action.type}
+              className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-neutral-600"
+            >
+              {action.label}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {consentBanner.warnings.length === 0 ? (
+        <p className="text-sm text-neutral-500">No consent-banner warning signals were found.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {consentBanner.warnings.map((warning, index) => (
+            <li key={`${warning.type}-${index}`} className="rounded-md border border-neutral-200 p-3 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-neutral-900">{warning.explanation}</span>
+                <span className={`text-xs font-semibold uppercase ${SEVERITY_COLORS[warning.severity]}`}>
+                  {warning.severity}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-neutral-500">{warning.evidence}</p>
+              <p className="mt-1 text-xs uppercase tracking-wide text-neutral-400">
+                Confidence: {warning.confidence}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 const POLICY_GROUP_LABELS: [keyof DiscoveredPolicy, string][] = [
   ['privacyPolicy', 'Privacy policy'],
@@ -242,7 +297,22 @@ export function SidePanel() {
 
           {activeTab === 'policy' && <PolicyPanel policy={result.policy} />}
 
-          {activeTab === 'warnings' && <WarningList deductions={result.score.deductions} />}
+          {activeTab === 'warnings' && (
+            <div className="flex flex-col gap-6">
+              <section>
+                <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+                  Consent banner
+                </h2>
+                <ConsentBannerPanel consentBanner={result.consentBanner} />
+              </section>
+              <section>
+                <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+                  Score deductions
+                </h2>
+                <WarningList deductions={result.score.deductions} />
+              </section>
+            </div>
+          )}
         </div>
       )}
     </div>

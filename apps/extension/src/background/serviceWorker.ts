@@ -106,7 +106,7 @@ async function buildScanResult(domain: string): Promise<ScanResult> {
     cookiePolicy: emptyGroup,
     privacyChoices: emptyGroup,
   }
-  const consentBanner = pending?.payload.consentBanner ?? { detected: false, signals: [] }
+  const consentBanner = pending?.payload.consentBanner ?? { detected: false, actions: [], warnings: [] }
 
   const score = computeScore({ trackers, cookieCounts: cookieScan.counts, consentBanner, policy })
 
