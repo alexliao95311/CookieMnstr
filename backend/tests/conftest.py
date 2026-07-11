@@ -1,0 +1,41 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app import models  # noqa: F401 - registers models on Base.metadata
+from app.database import Base, get_db
+from app.main import app
+
+TEST_DATABASE_URL = "sqlite+pysqlite:///:memory:"
+
+
+@pytest.fixture()
+def db_session():
+    engine = create_engine(
+        TEST_DATABASE_URL,
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(bind=engine)
+    TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    session = TestingSessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()
+        Base.metadata.drop_all(bind=engine)
+
+
+@pytest.fixture()
+def client(db_session):
+    def override_get_db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    # Not used as a context manager: entering it would run the app's lifespan,
+    # which bootstraps the schema against the real configured database.
+    test_client = TestClient(app)
+    yield test_client
+    app.dependency_overrides.clear()

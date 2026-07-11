@@ -253,6 +253,24 @@ Optional:
 - Postman or Bruno
 - Playwright Chromium
 
+## Run with Docker
+
+With the root `.env` in place, start PostgreSQL, the API, the public website, and build the Chrome extension:
+
+```bash
+docker compose up --build
+```
+
+The website is available at `http://localhost:5173`, the API at `http://localhost:8000`, and interactive API docs at `http://localhost:8000/docs`. Source directories are mounted into the development containers, so backend and website changes reload automatically.
+
+Rebuild only the Chrome extension into `apps/extension/dist` when needed:
+
+```bash
+docker compose run --rm extension
+```
+
+Load that directory as an unpacked extension in Chrome. Stop the stack with `docker compose down`; add `-v` to also delete the local PostgreSQL volume.
+
 Check your installations:
 
 ```bash

@@ -1,0 +1,76 @@
+name: consentcheck
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-consentcheck}
+      POSTGRES_USER: ${POSTGRES_USER:-consentcheck}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-consentcheck}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      target: development
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-consentcheck}:${POSTGRES_PASSWORD:-consentcheck}@db:5432/${POSTGRES_DB:-consentcheck}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
+      ADMIN_SCAN_KEY: ${ADMIN_SCAN_KEY:-}
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  website:
+    build:
+      context: ./apps/website
+      target: development
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./apps/website:/app
+      - website_node_modules:/app/node_modules
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  extension:
+    build:
+      context: ./apps/extension
+      target: build
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    volumes:
+      - ./apps/extension/dist:/app/dist
+    command: npm run build
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  website_node_modules:
