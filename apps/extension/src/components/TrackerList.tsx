@@ -12,30 +12,37 @@ const RISK_COLORS: Record<TrackerRiskLevel, string> = {
 
 export function TrackerList({ trackers }: { trackers: DetectedTracker[] }) {
   if (trackers.length === 0) {
-    return <p className="text-sm text-neutral-500">No known trackers were detected on this page.</p>
+    return (
+      <div className="info-panel animate-fade-up">
+        <p className="text-sm text-neutral-500">No known trackers were detected on this page.</p>
+      </div>
+    )
   }
 
   return (
-    <ul className="flex flex-col gap-2">
-      {trackers.map((tracker) => (
-        <li
-          key={tracker.id}
-          className="flex items-center justify-between rounded-md border border-neutral-200 px-3 py-2 text-sm"
-        >
-          <div>
-            <p className="font-medium text-neutral-900">{tracker.provider}</p>
-            <p className="text-xs text-neutral-500">
-              {formatLabel(tracker.category, 'unknown')} · detected on page via{' '}
-              {formatLabel(tracker.detectionMethod, 'unknown method')}
-            </p>
-          </div>
-          <span
-            className={`text-xs font-semibold uppercase ${RISK_COLORS[tracker.riskLevel] ?? RISK_COLORS.medium}`}
+    <div className="info-panel animate-fade-up overflow-visible" style={{ animationDelay: '0.2s' }}>
+      <h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-neutral-500">Detected</h2>
+      <ul className="flex flex-col">
+        {trackers.map((tracker, index) => (
+          <li
+            key={tracker.id}
+            className="animate-slide-in flex items-center justify-between gap-3 border-b border-steel/25 py-2.5 last:border-0"
+            style={{ animationDelay: `${240 + index * 70}ms` }}
           >
-            {tracker.riskLevel ?? 'medium'} risk
-          </span>
-        </li>
-      ))}
-    </ul>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-neutral-900">{tracker.provider}</p>
+              <p className="text-xs text-neutral-500">
+                {formatLabel(tracker.category, 'unknown')} · {formatLabel(tracker.detectionMethod, 'unknown')}
+              </p>
+            </div>
+            <span
+              className={`shrink-0 text-xs font-semibold uppercase ${RISK_COLORS[tracker.riskLevel] ?? RISK_COLORS.medium}`}
+            >
+              {tracker.riskLevel ?? 'medium'}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

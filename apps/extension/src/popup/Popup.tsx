@@ -11,16 +11,10 @@ export function Popup() {
   }
 
   return (
-    <div className="flex w-80 flex-col bg-page">
-      <header className="flex items-center gap-3 border-b border-border bg-card px-4 py-3.5">
-        <img src="/logo.png" alt="" className="h-9 w-9 object-contain" />
-        <div>
-          <h1 className="text-base font-semibold tracking-tight text-imperial">CookieMnstr</h1>
-          <p className="text-[11px] text-muted">Privacy signals at a glance</p>
-        </div>
-      </header>
-
-      <main className="flex flex-col gap-3 p-4">
+    <div className="flex w-80 flex-col gap-3 p-4">
+      <h1 className="text-lg font-semibold text-neutral-900">
+        Cookie<span className="text-golden">Mnstr</span>
+      </h1>
 
       {loading && <p className="text-sm text-neutral-500">Scanning…</p>}
 
@@ -37,15 +31,10 @@ export function Popup() {
       <button
         type="button"
         onClick={openSidePanel}
-        className="rounded-lg bg-imperial px-3 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-imperial-light"
+        className="rounded-md border-2 border-golden bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800"
       >
         View full report
       </button>
-      </main>
-
-      <footer className="border-t border-border bg-surface/70 px-4 py-2 text-center text-[10px] text-muted">
-        Privacy signals, not legal advice.
-      </footer>
     </div>
   )
 }

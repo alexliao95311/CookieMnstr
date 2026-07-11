@@ -70,8 +70,6 @@ function emptyCookieCounts(): CookieCounts {
     persistentCount: 0,
     overThirtyDaysCount: 0,
     overOneYearCount: 0,
-    secureCount: 0,
-    httpOnlyCount: 0,
     byCategory: emptyCategoryCounts(),
   }
 }

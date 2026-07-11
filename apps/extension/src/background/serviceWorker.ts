@@ -47,12 +47,9 @@ function toCookieMetadata(cookie: chrome.cookies.Cookie): CookieMetadata {
     name: cookie.name,
     domain: cookie.domain,
     path: cookie.path,
-    secure: cookie.secure,
-    httpOnly: cookie.httpOnly,
     sameSite: cookie.sameSite,
     session: cookie.session,
     expirationDate: cookie.expirationDate,
-    hostOnly: cookie.hostOnly,
     category: classifyCookieName(cookie.name),
     purpose: describeCookieName(cookie.name),
   }
@@ -66,15 +63,11 @@ function countCookies(cookies: CookieMetadata[]): CookieCounts {
     persistentCount: 0,
     overThirtyDaysCount: 0,
     overOneYearCount: 0,
-    secureCount: 0,
-    httpOnlyCount: 0,
     byCategory: emptyCategoryCounts(),
   }
 
   for (const cookie of cookies) {
     counts.byCategory[cookie.category] += 1
-    if (cookie.secure) counts.secureCount += 1
-    if (cookie.httpOnly) counts.httpOnlyCount += 1
 
     if (cookie.session) {
       counts.sessionCount += 1

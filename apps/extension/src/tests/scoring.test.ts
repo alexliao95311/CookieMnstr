@@ -9,8 +9,6 @@ const emptyCookieCounts: CookieCounts = {
   persistentCount: 0,
   overThirtyDaysCount: 0,
   overOneYearCount: 0,
-  secureCount: 0,
-  httpOnlyCount: 0,
   byCategory: { essential: 0, preferences: 0, analytics: 0, advertising: 0, unknown: 0 },
 }
 
@@ -76,7 +74,6 @@ describe('computeScore', () => {
         ...emptyCookieCounts,
         total: 2,
         persistentCount: 2,
-        secureCount: 2,
         overOneYearCount: 2,
         byCategory: { ...emptyCookieCounts.byCategory, advertising: 2 },
       },
@@ -88,18 +85,6 @@ describe('computeScore', () => {
     expect(result.deductions.some((d) => d.ruleId === 'COOKIE_LONG_LIVED')).toBe(true)
     expect(result.deductions.some((d) => d.ruleId === 'CONSENT_BANNER_MISSING')).toBe(true)
     expect(result.deductions.some((d) => d.ruleId === 'TRANSPARENCY_NO_POLICY')).toBe(true)
-  })
-
-  it('deducts points for cookies missing the Secure flag', () => {
-    const result = computeScore({
-      trackers: [],
-      cookieCounts: { ...emptyCookieCounts, total: 3, sessionCount: 3, secureCount: 1 },
-      consentBanner: { detected: true, actions: [], warnings: [] },
-      policy: policyWithPrivacyCandidate({ text: 'Privacy' }),
-    })
-    const insecureDeduction = result.deductions.find((d) => d.ruleId === 'COOKIE_INSECURE')
-    expect(insecureDeduction).toBeDefined()
-    expect(insecureDeduction?.explanation).toContain('2 cookie(s)')
   })
 
   it('never deducts more than a category cap', () => {
