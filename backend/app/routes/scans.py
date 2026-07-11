@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -6,8 +7,10 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.finding import Finding
 from app.models.scan import Scan
-from app.repositories.website_repository import get_or_create
-from app.schemas.scan import ScanCreate, ScanRead
+from app.repositories.website_repository import get_or_create, update_website_from_scan
+from app.schemas.scan import ScanRead
+from app.services.scan_ingest import build_raw_summary, normalize_scan_payload
+from app.utils.domain import InvalidDomainError, validate_domain
 
 router = APIRouter()
 
@@ -34,30 +37,38 @@ async def submit_scan(request: Request, db: Session = Depends(get_db)) -> Scan:
             detail="Scan payload contains a forbidden field (cookie values, tokens, or credentials are never accepted)",
         )
 
-    scan_in = ScanCreate.model_validate(raw_body)
+    try:
+        scan_in = normalize_scan_payload(raw_body)
+    except (ValueError, InvalidDomainError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     website = get_or_create(db, scan_in.domain)
+    raw_summary = build_raw_summary(scan_in)
 
     scan = Scan(
         website_id=website.id,
         source="extension",
-        scanned_at=scan_in.scanned_at,
-        cookie_summary=scan_in.cookie_summary.model_dump(),
-        trackers=[t.model_dump() for t in scan_in.trackers],
-        consent_banner=scan_in.consent_banner.model_dump(),
-        policy_url=scan_in.policy_best.url if scan_in.policy_best else None,
-        final_score=scan_in.final_score,
+        extension_version=scan_in.extension_version,
+        raw_summary=raw_summary,
+        score=scan_in.final_score,
         grade=scan_in.grade,
+        created_at=scan_in.scanned_at,
     )
     scan.findings = [
         Finding(
-            rule_id=d.rule_id,
-            points=d.points,
-            explanation=d.explanation,
-            evidence=d.evidence,
-            confidence=d.confidence,
+            rule_id=deduction.rule_id,
+            category=deduction.category,
+            severity=deduction.severity,
+            title=deduction.title,
+            description=deduction.description,
+            evidence=deduction.evidence if isinstance(deduction.evidence, dict) else {"summary": deduction.evidence},
+            points_deducted=deduction.points_deducted,
+            confidence=deduction.confidence,
         )
-        for d in scan_in.deductions
+        for deduction in scan_in.deductions
     ]
+
+    update_website_from_scan(website, scan_in.final_score, scan_in.grade, scan_in.scanned_at)
 
     db.add(scan)
     db.commit()

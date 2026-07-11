@@ -11,11 +11,11 @@ class PolicyVersion(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     website_id: Mapped[int] = mapped_column(ForeignKey("websites.id"), index=True, nullable=False)
-    url: Mapped[str] = mapped_column(String(2048), nullable=False)
+    policy_url: Mapped[str] = mapped_column(String(2048), nullable=False)
     content_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
-    raw_text_excerpt: Mapped[str] = mapped_column(Text, nullable=False)
-    structured_data: Mapped[dict] = mapped_column(JSON, default=dict)
-    effective_at: Mapped[datetime] = mapped_column(
+    raw_text: Mapped[str] = mapped_column(Text, nullable=False)
+    structured_analysis: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )
 

@@ -10,6 +10,29 @@ CATEGORY_CAPS = {
 }
 
 
+def _finding(
+    *,
+    rule_id: str,
+    category: str,
+    severity: str,
+    title: str,
+    description: str,
+    evidence: str,
+    points: int,
+    confidence: str,
+) -> FindingRead:
+    return FindingRead(
+        rule_id=rule_id,
+        category=category,
+        severity=severity,  # type: ignore[arg-type]
+        title=title,
+        description=description,
+        evidence={"summary": evidence},
+        points_deducted=points,
+        confidence=confidence,  # type: ignore[arg-type]
+    )
+
+
 def _cap(points: int, cap: int, used: int) -> int:
     return max(0, min(points, cap - used))
 
@@ -23,11 +46,14 @@ def score_trackers(trackers: list[DetectedTrackerIn]) -> list[FindingRead]:
         points = _cap(len(advertising) * 3, CATEGORY_CAPS["trackers"], used)
         used += points
         findings.append(
-            FindingRead(
+            _finding(
                 rule_id="TRACKER_ADVERTISING",
-                points=points,
-                explanation=f"{len(advertising)} advertising tracker(s) detected",
+                category="trackers",
+                severity="high",
+                title=f"{len(advertising)} advertising tracker(s) detected",
+                description=f"{len(advertising)} advertising tracker(s) detected",
                 evidence=", ".join(t.name for t in advertising),
+                points=points,
                 confidence="high",
             )
         )
@@ -37,11 +63,14 @@ def score_trackers(trackers: list[DetectedTrackerIn]) -> list[FindingRead]:
         points = _cap(len(session_recording) * 5, CATEGORY_CAPS["trackers"], used)
         used += points
         findings.append(
-            FindingRead(
+            _finding(
                 rule_id="TRACKER_SESSION_RECORDING",
-                points=points,
-                explanation=f"{len(session_recording)} session-recording tracker(s) detected",
+                category="trackers",
+                severity="high",
+                title=f"{len(session_recording)} session-recording tracker(s) detected",
+                description=f"{len(session_recording)} session-recording tracker(s) detected",
                 evidence=", ".join(t.name for t in session_recording),
+                points=points,
                 confidence="high",
             )
         )
@@ -51,11 +80,14 @@ def score_trackers(trackers: list[DetectedTrackerIn]) -> list[FindingRead]:
         points = _cap(len(analytics) * 1, CATEGORY_CAPS["trackers"], used)
         used += points
         findings.append(
-            FindingRead(
+            _finding(
                 rule_id="TRACKER_ANALYTICS",
-                points=points,
-                explanation=f"{len(analytics)} analytics tracker(s) detected",
+                category="trackers",
+                severity="medium",
+                title=f"{len(analytics)} analytics tracker(s) detected",
+                description=f"{len(analytics)} analytics tracker(s) detected",
                 evidence=", ".join(t.name for t in analytics),
+                points=points,
                 confidence="medium",
             )
         )
@@ -72,11 +104,14 @@ def score_cookies(summary: CookieSummaryIn) -> list[FindingRead]:
         points = _cap(advertising_count * 2, CATEGORY_CAPS["cookies"], used)
         used += points
         findings.append(
-            FindingRead(
+            _finding(
                 rule_id="COOKIE_ADVERTISING",
-                points=points,
-                explanation=f"{advertising_count} advertising cookie(s) found",
+                category="cookies",
+                severity="high",
+                title=f"{advertising_count} advertising cookie(s) found",
+                description=f"{advertising_count} advertising cookie(s) found",
                 evidence=f"{advertising_count} cookies classified as advertising",
+                points=points,
                 confidence="high",
             )
         )
@@ -85,11 +120,14 @@ def score_cookies(summary: CookieSummaryIn) -> list[FindingRead]:
         points = _cap(summary.persistent_over_one_year_count * 3, CATEGORY_CAPS["cookies"], used)
         used += points
         findings.append(
-            FindingRead(
+            _finding(
                 rule_id="COOKIE_LONG_LIVED",
-                points=points,
-                explanation=f"{summary.persistent_over_one_year_count} cookie(s) persist longer than one year",
+                category="cookies",
+                severity="high",
+                title=f"{summary.persistent_over_one_year_count} cookie(s) persist longer than one year",
+                description=f"{summary.persistent_over_one_year_count} cookie(s) persist longer than one year",
                 evidence=f"{summary.persistent_over_one_year_count} cookies with expiration over 365 days",
+                points=points,
                 confidence="high",
             )
         )
@@ -98,11 +136,14 @@ def score_cookies(summary: CookieSummaryIn) -> list[FindingRead]:
         points = _cap(summary.insecure_count * 2, CATEGORY_CAPS["cookies"], used)
         used += points
         findings.append(
-            FindingRead(
+            _finding(
                 rule_id="COOKIE_INSECURE",
-                points=points,
-                explanation=f"{summary.insecure_count} cookie(s) missing the Secure flag",
+                category="cookies",
+                severity="medium",
+                title=f"{summary.insecure_count} cookie(s) missing the Secure flag",
+                description=f"{summary.insecure_count} cookie(s) missing the Secure flag",
                 evidence=f"{summary.insecure_count} cookies without Secure",
+                points=points,
                 confidence="medium",
             )
         )
@@ -113,11 +154,14 @@ def score_cookies(summary: CookieSummaryIn) -> list[FindingRead]:
 def score_consent_banner(banner: ConsentBannerIn) -> list[FindingRead]:
     if not banner.detected:
         return [
-            FindingRead(
+            _finding(
                 rule_id="CONSENT_BANNER_MISSING",
-                points=_cap(8, CATEGORY_CAPS["consent_banner"], 0),
-                explanation="No cookie consent banner was detected",
+                category="consent_banner",
+                severity="low",
+                title="No cookie consent banner was detected",
+                description="No cookie consent banner was detected",
                 evidence="No dialog or overlay matching consent-banner heuristics was found",
+                points=_cap(8, CATEGORY_CAPS["consent_banner"], 0),
                 confidence="low",
             )
         ]
@@ -129,11 +173,14 @@ def score_consent_banner(banner: ConsentBannerIn) -> list[FindingRead]:
         points = _cap(weight, CATEGORY_CAPS["consent_banner"], used)
         used += points
         findings.append(
-            FindingRead(
+            _finding(
                 rule_id=f"CONSENT_BANNER_{signal.id.upper()}",
-                points=points,
-                explanation=signal.description,
+                category="consent_banner",
+                severity=signal.severity,
+                title=signal.description,
+                description=signal.description,
                 evidence=signal.description,
+                points=points,
                 confidence="high" if signal.severity == "high" else "medium",
             )
         )
@@ -143,21 +190,27 @@ def score_consent_banner(banner: ConsentBannerIn) -> list[FindingRead]:
 def score_transparency(policy_best: PolicyCandidateIn | None) -> list[FindingRead]:
     if policy_best is None:
         return [
-            FindingRead(
+            _finding(
                 rule_id="TRANSPARENCY_NO_POLICY",
-                points=_cap(15, CATEGORY_CAPS["transparency"], 0),
-                explanation="No privacy policy link could be discovered",
+                category="transparency",
+                severity="medium",
+                title="No privacy policy link could be discovered",
+                description="No privacy policy link could be discovered",
                 evidence="No matching link found for privacy, cookie, or terms policies",
+                points=_cap(15, CATEGORY_CAPS["transparency"], 0),
                 confidence="medium",
             )
         ]
     if policy_best.score < 40:
         return [
-            FindingRead(
+            _finding(
                 rule_id="TRANSPARENCY_WEAK_POLICY_LINK",
-                points=_cap(6, CATEGORY_CAPS["transparency"], 0),
-                explanation="The discovered policy link had a low confidence score",
+                category="transparency",
+                severity="low",
+                title="The discovered policy link had a low confidence score",
+                description="The discovered policy link had a low confidence score",
                 evidence=f"Best candidate: {policy_best.url} (score {policy_best.score})",
+                points=_cap(6, CATEGORY_CAPS["transparency"], 0),
                 confidence="low",
             )
         ]
@@ -188,5 +241,5 @@ def compute_score(
         *score_consent_banner(consent_banner),
         *score_transparency(policy_best),
     ]
-    final_score = max(0, 100 - sum(f.points for f in findings))
+    final_score = max(0, 100 - sum(f.points_deducted for f in findings))
     return final_score, grade_for_score(final_score), findings

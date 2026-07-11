@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
 
 from app.schemas.finding import FindingRead
 
@@ -48,6 +49,7 @@ class ScanCreate(BaseModel):
 
     domain: str
     scanned_at: datetime
+    extension_version: str | None = None
     cookie_summary: CookieSummaryIn
     trackers: list[DetectedTrackerIn] = Field(default_factory=list)
     consent_banner: ConsentBannerIn
@@ -58,12 +60,12 @@ class ScanCreate(BaseModel):
 
 
 class ScanRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
+
     id: int
     source: str
-    scanned_at: datetime
-    final_score: int
+    created_at: datetime
+    score: int
     grade: str
     policy_url: str | None
     findings: list[FindingRead]
-
-    model_config = {"from_attributes": True}

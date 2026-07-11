@@ -66,9 +66,21 @@ into `dist/`.
 npm run test
 ```
 
+## Backend contribution
+
+Anonymous scan sharing is **off by default**.
+
+1. Set `VITE_API_BASE_URL` in `apps/extension/.env` (default `http://localhost:5433`).
+2. In the popup or side panel, enable **Contribute anonymous scans**.
+3. After each scan, the extension POSTs a sanitized payload to `/api/scans`.
+
+Upload status is shown as **Not shared**, **Uploading**, **Shared**, or **Failed**. Failed uploads retry up to two times and never block the local scan.
+
+Uploaded data includes domain, timestamp, extension version, cookie counts/categories, cookie metadata (no values), trackers, policy links, banner findings, score breakdown, and warnings. Cookie values, tokens, credentials, form contents, and browsing history are stripped before upload.
+
 ## Limitations
 
 - Trackers are matched against a static hostname signature list (`src/data/trackerSignatures.ts`) — it does not catch every tracker.
 - Cookie categorization is name-pattern based (`src/data/cookiePatterns.ts`) — unrecognized cookies are labeled `unknown`, not silently miscategorized.
 - The score is a placeholder-quality heuristic until it's validated against real sites; see `src/lib/scoring.ts`.
-- Scan contribution to the backend is opt-in and best-effort; it never blocks the local scan if the backend is unreachable.
+- Scan contribution to the backend is opt-in and best-effort; it never blocks the local scan if the backend is unreachable. See **Backend contribution** above.

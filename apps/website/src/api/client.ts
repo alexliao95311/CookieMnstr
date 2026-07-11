@@ -1,6 +1,6 @@
+import type { HomePageData, WebsiteProfile, WebsiteSummary } from '../types/website'
 import type { RankingsResponse } from '../types/rankings'
-import type { WebsiteProfile } from '../types/website'
-import type { PolicyVersion, ScoreHistoryPoint } from '../types/history'
+import type { PolicyHistoryResponse, ScoreHistoryPoint } from '../types/history'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5433'
 
@@ -10,6 +10,10 @@ async function getJSON<T>(path: string): Promise<T> {
     throw new Error(`Request to ${path} failed with status ${response.status}`)
   }
   return response.json() as Promise<T>
+}
+
+export function fetchHomePageData(): Promise<HomePageData> {
+  return getJSON<HomePageData>('/api/home')
 }
 
 export function fetchRankings(category?: string): Promise<RankingsResponse> {
@@ -25,10 +29,10 @@ export function fetchScoreHistory(domain: string): Promise<ScoreHistoryPoint[]> 
   return getJSON<ScoreHistoryPoint[]>(`/api/websites/${encodeURIComponent(domain)}/score-history`)
 }
 
-export function fetchPolicyHistory(domain: string): Promise<PolicyVersion[]> {
-  return getJSON<PolicyVersion[]>(`/api/websites/${encodeURIComponent(domain)}/policy-history`)
+export function fetchPolicyHistory(domain: string): Promise<PolicyHistoryResponse> {
+  return getJSON<PolicyHistoryResponse>(`/api/websites/${encodeURIComponent(domain)}/policy-history`)
 }
 
-export function searchWebsites(query: string): Promise<WebsiteProfile[]> {
-  return getJSON<WebsiteProfile[]>(`/api/websites?q=${encodeURIComponent(query)}`)
+export function searchWebsites(query: string): Promise<WebsiteSummary[]> {
+  return getJSON<WebsiteSummary[]>(`/api/websites?q=${encodeURIComponent(query)}`)
 }
