@@ -62,7 +62,9 @@ def _normalize_trackers(trackers: list[dict[str, Any]]) -> list[dict[str, Any]]:
         normalized.append(
             {
                 "id": _get_str(tracker, "id"),
-                "name": _get_str(tracker, "name"),
+                # The extension's current DetectedTracker shape uses "provider",
+                # not "name" — "name" is kept as a fallback for older payloads.
+                "name": _get_str(tracker, "provider", "name"),
                 "category": _get_str(tracker, "category", default="other"),
             }
         )
@@ -70,13 +72,16 @@ def _normalize_trackers(trackers: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _normalize_consent_banner(banner: dict[str, Any]) -> dict[str, Any]:
-    signals = banner.get("signals", [])
+    # The extension's current ConsentBannerFinding shape is
+    # {detected, actions, warnings: {type, severity, explanation, evidence, confidence}};
+    # "signals": {id, description, severity} is kept as a fallback for older payloads.
+    signals = banner.get("warnings") or banner.get("signals") or []
     return {
         "detected": bool(banner.get("detected")),
         "signals": [
             {
-                "id": _get_str(signal, "id"),
-                "description": _get_str(signal, "description"),
+                "id": _get_str(signal, "type", "id"),
+                "description": _get_str(signal, "explanation", "description"),
                 "severity": _get_str(signal, "severity", default="medium"),
             }
             for signal in signals
@@ -87,8 +92,17 @@ def _normalize_consent_banner(banner: dict[str, Any]) -> dict[str, Any]:
 def _normalize_policy_best(policy: dict[str, Any] | None) -> dict[str, Any] | None:
     if not policy:
         return None
-    best = policy.get("best") if "best" in policy else policy
-    if not best:
+    # The extension's current DiscoveredPolicy shape groups candidates by kind
+    # (privacyPolicy/terms/cookiePolicy/privacyChoices), each {best, candidates}.
+    # Prefer the privacy policy group; fall back to a flat {best: {...}} or a
+    # bare {url, score} shape for older payloads.
+    if "privacyPolicy" in policy:
+        best = (policy.get("privacyPolicy") or {}).get("best")
+    elif "best" in policy:
+        best = policy.get("best")
+    else:
+        best = policy
+    if not best or not best.get("url"):
         return None
     return {
         "url": _get_str(best, "url"),

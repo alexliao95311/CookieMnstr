@@ -74,7 +74,7 @@ export function PolicyAiAnalysis({
         <button
           type="button"
           onClick={runAnalysis}
-          className="w-full rounded-md bg-[#8e9aa6] px-3 py-2 text-xs font-medium text-white hover:bg-[#7a8691]"
+          className="w-full rounded-md bg-[#00152f] px-3 py-2 text-xs font-medium text-white shadow-sm hover:bg-imperial"
         >
           Analyze with AI
         </button>

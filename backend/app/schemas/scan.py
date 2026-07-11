@@ -7,7 +7,9 @@ from pydantic.alias_generators import to_camel
 from app.schemas.finding import FindingRead
 
 CookieCategory = Literal["essential", "preferences", "analytics", "advertising", "unknown"]
-TrackerCategory = Literal["analytics", "advertising", "session_recording", "social", "other"]
+TrackerCategory = Literal[
+    "analytics", "advertising", "session_recording", "customer_support", "social", "tag_management", "other"
+]
 
 
 class CookieSummaryIn(BaseModel):
