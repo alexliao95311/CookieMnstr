@@ -50,7 +50,7 @@ export function HomePage() {
               <Link
                 key={visit.domain}
                 to={`/websites/${visit.domain}`}
-                className="group flex items-center justify-between rounded-lg border border-border bg-card px-4 py-3 transition hover:border-imperial/25"
+                className="group info-panel flex items-center justify-between transition hover:bg-steel-light/90"
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-imperial group-hover:underline">{visit.displayName}</p>
@@ -123,7 +123,7 @@ export function HomePage() {
                 ) : (
                   <ul className="grid gap-2 md:grid-cols-2">
                     {home.data.recentPolicyChanges.map((change) => (
-                      <li key={`${change.domain}-${change.changedAt}`} className="rounded-lg border border-border p-4">
+                      <li key={`${change.domain}-${change.changedAt}`} className="info-panel">
                         <Link to={`/websites/${change.domain}`} className="text-sm font-medium text-imperial hover:underline">
                           {change.displayName}
                         </Link>
@@ -179,9 +179,9 @@ export function HomePage() {
 
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border border-border bg-card px-5 py-4 text-center">
+    <div className="info-panel text-center">
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-imperial">{value}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums text-imperial">{value}</p>
     </div>
   )
 }
@@ -198,7 +198,7 @@ function TrendList({
       {entries.map((entry) => (
         <li
           key={entry.domain}
-          className={`rounded-lg border p-4 ${positive ? 'border-border bg-surface/50' : 'border-rust/15 bg-rust/5'}`}
+          className={`info-panel ${positive ? '' : 'bg-steel-light'}`}
         >
           <Link
             to={`/websites/${entry.domain}`}

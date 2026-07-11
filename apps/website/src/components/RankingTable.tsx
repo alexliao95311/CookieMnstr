@@ -13,22 +13,22 @@ export function RankingTable({ entries }: { entries: RankingEntry[] }) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card">
+    <div className="info-panel overflow-x-auto !p-0">
       <table className="min-w-full text-left text-sm">
-        <thead className="border-b border-border bg-surface/50 text-muted">
+        <thead className="border-b border-steel/25 text-xs font-semibold uppercase tracking-widest text-muted">
           <tr>
-            <th className="px-4 py-3 font-medium">Rank</th>
-            <th className="px-4 py-3 font-medium">Website</th>
-            <th className="px-4 py-3 font-medium">Category</th>
-            <th className="px-4 py-3 font-medium">Score</th>
-            <th className="px-4 py-3 font-medium">Grade</th>
-            <th className="px-4 py-3 font-medium">Trackers</th>
-            <th className="px-4 py-3 font-medium">Last Scanned</th>
+            <th className="px-4 py-3 font-semibold">Rank</th>
+            <th className="px-4 py-3 font-semibold">Website</th>
+            <th className="px-4 py-3 font-semibold">Category</th>
+            <th className="px-4 py-3 font-semibold">Score</th>
+            <th className="px-4 py-3 font-semibold">Grade</th>
+            <th className="px-4 py-3 font-semibold">Trackers</th>
+            <th className="px-4 py-3 font-semibold">Last Scanned</th>
           </tr>
         </thead>
         <tbody>
           {entries.map((entry) => (
-            <tr key={entry.domain} className="border-t border-border/60 transition hover:bg-surface/30">
+            <tr key={entry.domain} className="border-t border-steel/25 transition hover:bg-steel-light/60">
               <td className="px-4 py-3 text-muted">
                 {entry.rank}
                 {entry.tiedCount > 1 ? ` (Tied ×${entry.tiedCount})` : ''}
@@ -43,7 +43,7 @@ export function RankingTable({ entries }: { entries: RankingEntry[] }) {
                 </div>
               </td>
               <td className="px-4 py-3 capitalize text-muted">{entry.category}</td>
-              <td className="px-4 py-3 font-semibold text-imperial">{entry.score}</td>
+              <td className="px-4 py-3 font-semibold tabular-nums text-imperial">{entry.score}</td>
               <td className="px-4 py-3">
                 <GradeBadge grade={entry.grade} />
               </td>

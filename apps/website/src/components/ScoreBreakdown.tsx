@@ -11,28 +11,38 @@ function formatEvidence(evidence: ScoreBreakdownData['deductions'][number]['evid
 
 export function ScoreBreakdown({ breakdown }: { breakdown: ScoreBreakdownData }) {
   return (
-    <div className="rounded-xl border border-steel/30 bg-card p-4">
-      <div className="flex items-center justify-between text-sm text-ink/60">
+    <div className="info-panel">
+      <div className="flex items-center justify-between text-sm text-muted">
         <span>Starting Score</span>
-        <span>{breakdown.startingScore}</span>
+        <span className="font-semibold tabular-nums text-imperial">{breakdown.startingScore}</span>
       </div>
-      <ul className="mt-3 flex flex-col gap-3">
+      <ul className="mt-3 flex flex-col">
         {breakdown.deductions.map((deduction) => (
-          <li key={deduction.ruleId} className="flex items-start justify-between gap-4 border-t border-steel/15 pt-3 text-sm">
-            <div>
-              <p className="font-medium text-imperial">{deduction.title}</p>
-              <p className="text-ink/80">{deduction.description}</p>
-              {formatEvidence(deduction.evidence) && (
-                <p className="mt-1 text-xs text-ink/55">{formatEvidence(deduction.evidence)}</p>
-              )}
+          <li
+            key={deduction.ruleId}
+            className="flex items-start justify-between gap-4 border-t border-steel/25 py-3 text-sm first:border-t-0 first:pt-0"
+          >
+            <div className="flex min-w-0 items-start gap-3">
+              <span
+                className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                  deduction.pointsDeducted >= 8 ? 'bg-orange-400' : 'bg-steel/60'
+                }`}
+              />
+              <div className="min-w-0">
+                <p className="font-medium text-imperial">{deduction.title}</p>
+                <p className="text-ink/80">{deduction.description}</p>
+                {formatEvidence(deduction.evidence) && (
+                  <p className="mt-1 text-xs text-muted">{formatEvidence(deduction.evidence)}</p>
+                )}
+              </div>
             </div>
-            <span className="whitespace-nowrap font-medium text-rust">-{deduction.pointsDeducted}</span>
+            <span className="shrink-0 font-semibold tabular-nums text-amber-700">-{deduction.pointsDeducted}</span>
           </li>
         ))}
       </ul>
-      <div className="mt-4 flex items-center justify-between border-t border-steel/30 pt-4 text-base font-semibold text-imperial">
+      <div className="mt-4 flex items-center justify-between border-t border-steel/25 pt-4 text-base font-semibold text-imperial">
         <span>Final Score</span>
-        <span>{breakdown.finalScore}</span>
+        <span className="tabular-nums">{breakdown.finalScore}</span>
       </div>
     </div>
   )

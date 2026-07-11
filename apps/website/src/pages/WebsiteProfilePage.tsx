@@ -79,11 +79,11 @@ export function WebsiteProfilePage() {
         ← Back to Dashboard
       </Link>
 
-      <header className="mt-4 rounded-lg border border-border bg-card p-6">
+      <header className="info-panel mt-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold text-imperial sm:text-3xl">{website.displayName}</h1>
+              <h1 className="text-2xl font-bold text-imperial sm:text-3xl">{website.displayName}</h1>
               {website.isDemo && <DemoBadge />}
             </div>
             <p className="mt-1 text-sm text-muted">{website.domain}</p>
@@ -96,8 +96,8 @@ export function WebsiteProfilePage() {
           </div>
           <div className="flex flex-col items-stretch gap-3 sm:items-end">
             <VisitWebsiteButton domain={website.domain} />
-            <div className="flex items-center justify-end gap-3 rounded-lg border border-border bg-surface/50 px-4 py-3">
-              <span className="text-3xl font-semibold text-imperial">{website.score}</span>
+            <div className="flex items-center justify-end gap-3 rounded-lg bg-page px-4 py-3">
+              <span className="text-3xl font-semibold tabular-nums text-imperial">{website.score}</span>
               <GradeBadge grade={website.grade} />
             </div>
           </div>
@@ -217,7 +217,7 @@ export function WebsiteProfilePage() {
 function ProfileSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="mb-3 text-base font-semibold text-imperial">{title}</h2>
+      <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted">{title}</h2>
       {children}
     </section>
   )

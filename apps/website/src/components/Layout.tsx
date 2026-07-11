@@ -1,6 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { DomainSearch } from './DomainSearch'
-import { ThemeToggle } from './ThemeToggle'
 
 const PAGE_PADDING = 'px-6 py-12 sm:px-10 lg:px-14'
 
@@ -17,11 +16,11 @@ export function Layout() {
 
   return (
     <div className="min-h-screen w-full bg-page text-ink">
-      <header className="sticky top-0 z-50 w-full border-b border-border bg-card/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-50 w-full border-b border-steel/25 bg-page/95 backdrop-blur-sm">
         <div className="flex w-full items-center justify-between gap-6 px-6 py-3.5 sm:px-10 lg:px-14 lg:py-4">
           <Link to="/" className="flex shrink-0 items-center gap-3">
             <img src="/logo.png" alt="" className="h-10 w-10 object-contain" />
-            <span className="hidden text-lg font-semibold tracking-tight sm:inline">
+            <span className="hidden text-lg font-bold tracking-tight sm:inline">
               <span className="text-imperial">Cookie</span>
               <span className="text-golden">Mnstr</span>
             </span>
@@ -43,10 +42,9 @@ export function Layout() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-3">
-            <ThemeToggle />
             <Link
               to="/extension"
-              className="hidden rounded-lg border border-imperial/20 px-4 py-1.5 text-sm font-medium text-imperial transition hover:border-imperial/40 hover:bg-surface lg:inline-flex"
+              className="btn-primary hidden lg:inline-flex"
             >
               Get Extension
             </Link>
@@ -54,7 +52,7 @@ export function Layout() {
         </div>
 
         {showHeaderSearch && (
-          <div className="w-full border-t border-border/60 bg-surface/40 px-6 py-2.5 sm:px-10 lg:px-14">
+          <div className="w-full border-t border-steel/20 bg-steel-light/50 px-6 py-2.5 sm:px-10 lg:px-14">
             <div className="mx-auto max-w-2xl">
               <DomainSearch compact />
             </div>
@@ -62,7 +60,7 @@ export function Layout() {
         )}
 
         <nav
-          className="flex w-full justify-start gap-8 overflow-x-auto border-t border-border/60 px-6 py-2.5 md:hidden sm:px-10"
+          className="flex w-full justify-start gap-8 overflow-x-auto border-t border-steel/20 px-6 py-2.5 md:hidden sm:px-10"
           aria-label="Mobile"
         >
           <NavLink to="/" end className={({ isActive }) => `${NAV_LINK} ${isActive ? 'text-imperial' : ''}`}>
@@ -84,10 +82,14 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <footer className="mt-20 w-full border-t border-border">
+      <footer className="mt-20 w-full border-t border-steel/20">
         <div className="flex w-full flex-col gap-2 px-6 py-8 text-sm text-muted sm:px-10 sm:flex-row sm:items-center sm:justify-between lg:px-14">
           <p>Privacy signals, not legal advice.</p>
-          <p className="text-ink/40">© {new Date().getFullYear()} CookieMnstr</p>
+          <p className="text-muted/70">
+            © {new Date().getFullYear()}{' '}
+            <span className="text-imperial">Cookie</span>
+            <span className="text-golden">Mnstr</span>
+          </p>
         </div>
       </footer>
     </div>
