@@ -13,7 +13,7 @@ export function HomePage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 px-4 py-24 text-center">
-      <h1 className="text-4xl font-semibold text-neutral-900">ConsentCheck</h1>
+      <h1 className="text-4xl font-semibold text-neutral-900">CookieMnstr</h1>
       <p className="text-neutral-600">
         Search a website to see its evidence-backed privacy profile: detected trackers, cookie
         practices, consent-banner design, and how its behavior compares to its stated policy.

@@ -3,6 +3,18 @@ import { discoverPolicies } from './detectPolicies'
 import { detectConsentBanner } from './detectConsentBanner'
 import type { ExtensionMessage } from '../types/messages'
 
+function sendPageInfo(): void {
+  const message: ExtensionMessage = {
+    type: 'PAGE_INFO',
+    payload: {
+      url: window.location.href,
+      title: document.title,
+      capturedAt: new Date().toISOString(),
+    },
+  }
+  chrome.runtime.sendMessage(message)
+}
+
 function sendScanResult(): void {
   const message: ExtensionMessage = {
     type: 'CONTENT_SCAN_RESULT',
@@ -17,6 +29,7 @@ function sendScanResult(): void {
 }
 
 function init(): void {
+  sendPageInfo()
   sendScanResult()
   observeTrackers(() => sendScanResult())
 }

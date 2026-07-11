@@ -4,7 +4,7 @@ export function MethodologyPage() {
       <h1 className="text-2xl font-semibold text-neutral-900">Methodology</h1>
 
       <p>
-        ConsentCheck compares three layers for every scanned website: what it stores (cookies),
+        CookieMnstr compares three layers for every scanned website: what it stores (cookies),
         what tracking technologies it loads, and what its privacy policy says. It does not make
         legal conclusions — it uses neutral language such as "possible disclosure gap" or
         "not clearly disclosed."
@@ -35,7 +35,7 @@ export function MethodologyPage() {
       <section>
         <h2 className="mb-2 text-lg font-semibold text-neutral-900">Limitations</h2>
         <p>
-          ConsentCheck does not determine legal compliance, replace privacy lawyers, confirm
+          CookieMnstr does not determine legal compliance, replace privacy lawyers, confirm
           every piece of data transmitted, or guarantee a privacy policy is accurate. Website
           behavior may vary by region, login status, consent choice, and time of scan.
         </p>

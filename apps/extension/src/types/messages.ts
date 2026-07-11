@@ -8,8 +8,15 @@ export interface ContentScanPayload {
   consentBanner: ConsentBannerFinding
 }
 
+export interface PageInfo {
+  url: string
+  title: string
+  capturedAt: string
+}
+
 export type ExtensionMessage =
   | { type: 'CONTENT_SCAN_RESULT'; domain: string; payload: ContentScanPayload }
+  | { type: 'PAGE_INFO'; payload: PageInfo }
   | { type: 'GET_SCAN_RESULT'; domain: string }
   | { type: 'SCAN_RESULT_UPDATED'; domain: string; result: ScanResult }
   | { type: 'REQUEST_RESCAN'; domain: string }

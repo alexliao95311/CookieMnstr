@@ -1,6 +1,11 @@
 import { classifyCookieName } from '../data/cookiePatterns'
 import { computeScore } from '../lib/scoring'
-import { getContributeScansSetting, getScanResult, saveScanResult } from '../lib/storage'
+import {
+  getContributeScansSetting,
+  getScanResult,
+  saveScanResult,
+  savePageInfoForTab,
+} from '../lib/storage'
 import { submitScan } from '../lib/api'
 import type { CookieCategory, CookieSummary, ScannedCookie } from '../types/cookies'
 import type { ExtensionMessage, MessageResponse } from '../types/messages'
@@ -86,7 +91,18 @@ async function refreshScan(domain: string): Promise<ScanResult> {
   return result
 }
 
-chrome.runtime.onMessage.addListener((message: ExtensionMessage, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendResponse) => {
+  if (message.type === 'PAGE_INFO') {
+    if (sender.tab?.id !== undefined) {
+      savePageInfoForTab(sender.tab.id, message.payload).then(() => {
+        sendResponse({ ok: true } satisfies MessageResponse)
+      })
+      return true
+    }
+    sendResponse({ ok: false, error: 'No tab id on sender' } satisfies MessageResponse)
+    return false
+  }
+
   if (message.type === 'CONTENT_SCAN_RESULT') {
     pendingPayloads.set(message.domain, message)
     refreshScan(message.domain).then(() => sendResponse({ ok: true } satisfies MessageResponse))

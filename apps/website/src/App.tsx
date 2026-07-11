@@ -8,8 +8,8 @@ import { ExtensionPage } from './pages/ExtensionPage'
 function NavBar() {
   return (
     <nav className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
-      <Link to="/" className="text-lg font-semibold text-neutral-900">
-        ConsentCheck
+        <Link to="/" className="text-lg font-semibold text-neutral-900">
+        CookieMnstr
       </Link>
       <div className="flex gap-6 text-sm text-neutral-600">
         <Link to="/rankings" className="hover:text-neutral-900">

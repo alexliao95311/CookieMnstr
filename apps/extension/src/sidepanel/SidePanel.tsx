@@ -5,6 +5,16 @@ import { TrackerList } from '../components/TrackerList'
 import { WarningList } from '../components/WarningList'
 import type { ScanResult } from '../types/scans'
 
+type TabId = 'overview' | 'cookies' | 'trackers' | 'policy' | 'warnings'
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'cookies', label: 'Cookies' },
+  { id: 'trackers', label: 'Trackers' },
+  { id: 'policy', label: 'Policy' },
+  { id: 'warnings', label: 'Warnings' },
+]
+
 function activeTabDomain(): Promise<string | null> {
   return new Promise((resolve) => {
     chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
@@ -21,6 +31,7 @@ export function SidePanel() {
   const [domain, setDomain] = useState<string | null>(null)
   const [result, setResult] = useState<ScanResult | null>(null)
   const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState<TabId>('overview')
 
   function load() {
     setLoading(true)
@@ -60,9 +71,9 @@ export function SidePanel() {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-5">
+    <div className="flex flex-col gap-4 p-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-neutral-900">ConsentCheck report</h1>
+        <h1 className="text-lg font-semibold text-neutral-900">CookieMnstr report</h1>
         <button
           type="button"
           onClick={rescan}
@@ -72,38 +83,63 @@ export function SidePanel() {
         </button>
       </div>
 
+      <div className="flex gap-1 border-b border-neutral-200">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
+              activeTab === tab.id
+                ? 'border-neutral-900 text-neutral-900'
+                : 'border-transparent text-neutral-500 hover:text-neutral-700'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       {loading && <p className="text-sm text-neutral-500">Loading…</p>}
 
+      {!loading && domain && !result && (
+        <p className="text-sm text-neutral-500">No scan available yet for {domain}.</p>
+      )}
+
       {!loading && domain && result && (
-        <>
-          <ScoreCard score={result.score} domain={domain} />
+        <div>
+          {activeTab === 'overview' && (
+            <div className="flex flex-col gap-4">
+              <ScoreCard score={result.score} domain={domain} />
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded-md border border-neutral-200 p-3">
+                  <dt className="text-neutral-500">Cookies</dt>
+                  <dd className="text-lg font-semibold text-neutral-900">{result.cookies.length}</dd>
+                </div>
+                <div className="rounded-md border border-neutral-200 p-3">
+                  <dt className="text-neutral-500">Trackers</dt>
+                  <dd className="text-lg font-semibold text-neutral-900">{result.trackers.length}</dd>
+                </div>
+                <div className="rounded-md border border-neutral-200 p-3">
+                  <dt className="text-neutral-500">Consent banner</dt>
+                  <dd className="text-lg font-semibold text-neutral-900">
+                    {result.consentBanner.detected ? 'Detected' : 'Not detected'}
+                  </dd>
+                </div>
+                <div className="rounded-md border border-neutral-200 p-3">
+                  <dt className="text-neutral-500">Warnings</dt>
+                  <dd className="text-lg font-semibold text-neutral-900">{result.score.deductions.length}</dd>
+                </div>
+              </dl>
+            </div>
+          )}
 
-          <section>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
-              Warnings
-            </h2>
-            <WarningList deductions={result.score.deductions} />
-          </section>
+          {activeTab === 'cookies' && <CookieTable cookies={result.cookies} />}
 
-          <section>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
-              Trackers
-            </h2>
-            <TrackerList trackers={result.trackers} />
-          </section>
+          {activeTab === 'trackers' && <TrackerList trackers={result.trackers} />}
 
-          <section>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
-              Cookies
-            </h2>
-            <CookieTable cookies={result.cookies} />
-          </section>
-
-          <section>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
-              Privacy policy
-            </h2>
-            {result.policy.best ? (
+          {activeTab === 'policy' &&
+            (result.policy.best ? (
               <a
                 href={result.policy.best.url}
                 target="_blank"
@@ -114,13 +150,10 @@ export function SidePanel() {
               </a>
             ) : (
               <p className="text-sm text-neutral-500">No privacy policy link was discovered.</p>
-            )}
-          </section>
-        </>
-      )}
+            ))}
 
-      {!loading && domain && !result && (
-        <p className="text-sm text-neutral-500">No scan available yet for {domain}.</p>
+          {activeTab === 'warnings' && <WarningList deductions={result.score.deductions} />}
+        </div>
       )}
     </div>
   )

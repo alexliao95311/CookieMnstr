@@ -44,7 +44,7 @@ export function Popup() {
 
   return (
     <div className="flex w-80 flex-col gap-3 p-4">
-      <h1 className="text-lg font-semibold text-neutral-900">ConsentCheck</h1>
+      <h1 className="text-lg font-semibold text-neutral-900">CookieMnstr</h1>
 
       {loading && <p className="text-sm text-neutral-500">Scanning…</p>}
 

@@ -3,7 +3,7 @@ export function ExtensionPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-12 text-neutral-700">
       <h1 className="text-2xl font-semibold text-neutral-900">Chrome extension</h1>
       <p>
-        The ConsentCheck extension inspects the current website for cookies, tracking
+        The CookieMnstr extension inspects the current website for cookies, tracking
         technologies, privacy-policy links, and possible consent-banner dark patterns — entirely
         in your browser. Cookie values and browsing history never leave your device.
       </p>
@@ -22,7 +22,7 @@ npm run build`}
           <li>Open chrome://extensions</li>
           <li>Enable Developer mode</li>
           <li>Click "Load unpacked" and select apps/extension/dist</li>
-          <li>Open any website and click the ConsentCheck icon</li>
+            <li>Open any website and click the CookieMnstr icon</li>
         </ol>
       </section>
     </div>

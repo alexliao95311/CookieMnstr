@@ -1,16 +1,16 @@
-# ConsentCheck
+# CookieMnstr
 
-ConsentCheck is a privacy transparency platform made up of a Chrome extension, a public website, and a FastAPI backend.
+CookieMnstr is a privacy transparency platform made up of a Chrome extension, a public website, and a FastAPI backend.
 
 The Chrome extension automatically inspects the current website for cookies, tracking technologies, privacy-policy links, terms links, and possible consent-banner dark patterns. The public website turns standardized scans into evidence-backed website profiles, warnings, rankings, and policy-change histories.
 
-ConsentCheck is designed to remain useful even without AI. Deterministic browser scanning, rule-based scoring, and evidence-backed comparisons form the core product. OpenRouter is used only to convert long privacy policies into structured data.
+CookieMnstr is designed to remain useful even without AI. Deterministic browser scanning, rule-based scoring, and evidence-backed comparisons form the core product. OpenRouter is used only to convert long privacy policies into structured data.
 
 ---
 
 ## Core Idea
 
-ConsentCheck compares three layers:
+CookieMnstr compares three layers:
 
 1. **What a website stores**
 2. **What tracking technologies it loads**
@@ -31,7 +31,7 @@ Finding:
 - Possible disclosure gap
 ```
 
-ConsentCheck does not make legal conclusions. It uses neutral language such as:
+CookieMnstr does not make legal conclusions. It uses neutral language such as:
 
 - Possible disclosure gap
 - Not clearly disclosed
@@ -45,7 +45,7 @@ ConsentCheck does not make legal conclusions. It uses neutral language such as:
 
 ### Chrome Extension
 
-- Detects cookies on the current website
+-- Detects cookies on the current website
 - Never stores or uploads cookie values
 - Categorizes cookies as:
   - Essential or authentication
@@ -185,7 +185,7 @@ React Website         FastAPI API
 ## Repository Structure
 
 ```text
-consentcheck/
+cookiemnstr/
 ├── apps/
 │   ├── extension/
 │   │   ├── src/
@@ -261,7 +261,7 @@ With the root `.env` in place, start PostgreSQL, the API, the public website, an
 docker compose up --build
 ```
 
-The website is available at `http://localhost:5173`, the API at `http://localhost:8000`, and interactive API docs at `http://localhost:8000/docs`. Source directories are mounted into the development containers, so backend and website changes reload automatically.
+The website is available at `http://localhost:5434`, the API at `http://localhost:5433`, and interactive API docs at `http://localhost:5433/docs`. Source directories are mounted into the development containers, so backend and website changes reload automatically.
 
 Rebuild only the Chrome extension into `apps/extension/dist` when needed:
 
@@ -308,17 +308,17 @@ Create a `.env` file based on `.env.example`.
 
 ```env
 # Backend
-DATABASE_URL=postgresql+psycopg://consentcheck:password@postgres:5432/consentcheck
+DATABASE_URL=postgresql+psycopg://cookiemnstr:password@postgres:5432/cookiemnstr
 OPENROUTER_API_KEY=
-ALLOWED_ORIGINS=http://localhost:5173
+ALLOWED_ORIGINS=http://localhost:5434
 ADMIN_SCAN_KEY=
 DOMAIN=localhost
 
 # Website
-VITE_API_BASE_URL=http://localhost:8000
+VITE_API_BASE_URL=http://localhost:5433
 
 # Extension
-VITE_API_BASE_URL=http://localhost:8000
+VITE_API_BASE_URL=http://localhost:5433
 ```
 
 Never commit real secrets.
@@ -331,7 +331,7 @@ Never commit real secrets.
 
 ```bash
 git clone <your-repository-url>
-cd consentcheck
+cd cookiemnstr
 ```
 
 ### 2. Start PostgreSQL
@@ -356,19 +356,19 @@ uvicorn app.main:app --reload
 Backend:
 
 ```text
-http://localhost:8000
+http://localhost:5433
 ```
 
 FastAPI documentation:
 
 ```text
-http://localhost:8000/docs
+http://localhost:5433/docs
 ```
 
 Health check:
 
 ```bash
-curl http://localhost:8000/health
+curl http://localhost:5433/health
 ```
 
 Expected response:
@@ -390,7 +390,7 @@ npm run dev
 Website:
 
 ```text
-http://localhost:5173
+http://localhost:5434
 ```
 
 ### 5. Build the Chrome extension
@@ -408,7 +408,7 @@ Load it into Chrome:
 3. Click **Load unpacked**
 4. Select `apps/extension/dist`
 5. Open a website
-6. Click the ConsentCheck extension icon
+6. Click the CookieMnstr extension icon
 
 ---
 
@@ -454,7 +454,7 @@ The extension background service worker uses the Chrome Cookies API:
 chrome.cookies.getAll(...)
 ```
 
-ConsentCheck reads only safe metadata:
+CookieMnstr reads only safe metadata:
 
 ```json
 {
@@ -467,7 +467,7 @@ ConsentCheck reads only safe metadata:
 }
 ```
 
-ConsentCheck must never store or upload:
+CookieMnstr must never store or upload:
 
 ```json
 {
@@ -522,7 +522,7 @@ clarity.ms              -> Microsoft Clarity
 
 A `MutationObserver` watches for trackers inserted after page load.
 
-ConsentCheck says:
+CookieMnstr says:
 
 > Meta Pixel was detected on the page.
 

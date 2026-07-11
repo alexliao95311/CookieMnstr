@@ -22,7 +22,7 @@ async def lifespan(_: FastAPI):
 
 
 settings = get_settings()
-app = FastAPI(title="ConsentCheck API", lifespan=lifespan)
+app = FastAPI(title="CookieMnstr API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

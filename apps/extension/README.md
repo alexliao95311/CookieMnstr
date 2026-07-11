@@ -1,32 +1,74 @@
-# React + TypeScript + Vite
+# CookieMnstr — Chrome extension
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A Manifest V3 Chrome extension (React + TypeScript + Vite + Tailwind CSS) that inspects the
+current website for cookies, trackers, consent-banner dark patterns, and privacy-policy links,
+entirely in the browser.
 
-Currently, two official plugins are available:
+## Structure
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```
+src/
+  background/serviceWorker.ts   MV3 service worker: cookie scan, scoring, storage, messaging
+  content/contentScript.ts      injected script: page info, tracker/policy/banner detection
+  popup/                        toolbar popup (domain, grade, scan status, "open side panel")
+  sidepanel/                    side panel report (Overview / Cookies / Trackers / Policy / Warnings tabs)
+  components/                   shared presentational components
+  lib/                          scoring, sanitization, storage, API client
+  data/                         cookie-pattern and tracker-signature tables
+  types/                        shared TypeScript types, incl. inter-component message types
+public/manifest.json            MV3 manifest
+popup.html / sidepanel.html     entry HTML pages (built as a normal Vite multi-page app)
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The background service worker and content script cannot be ES modules, so they are built
+as separate self-contained bundles — see `vite.background.config.ts` and `vite.content.config.ts`.
+
+## Permissions
+
+Only what's used, nothing more:
+
+- `cookies` — read cookie metadata (name/domain/flags/expiry) for the active site; values are
+  never read or stored
+- `storage` — cache scan results and per-tab page info locally
+- `activeTab` — read the active tab's URL to key scans by domain
+- `sidePanel` — open the side panel report from the popup
+- `host_permissions` for `http`/`https` — required so the content script can run on any site
+  you choose to inspect
+
+## Develop
+
+```bash
+npm install
+npm run dev
+```
+
+## Build
+
+```bash
+npm run build
+```
+
+This runs `tsc -b` (type checking) then three Vite builds (popup/side panel, background, content)
+into `dist/`.
+
+## Load into Chrome
+
+1. Run `npm run build`
+2. Open `chrome://extensions`
+3. Enable **Developer mode** (top-right toggle)
+4. Click **Load unpacked**
+5. Select the `apps/extension/dist` folder
+6. Open any website and click the CookieMnstr icon
+
+## Test
+
+```bash
+npm run test
+```
+
+## Limitations
+
+- Trackers are matched against a static hostname signature list (`src/data/trackerSignatures.ts`) — it does not catch every tracker.
+- Cookie categorization is name-pattern based (`src/data/cookiePatterns.ts`) — unrecognized cookies are labeled `unknown`, not silently miscategorized.
+- The score is a placeholder-quality heuristic until it's validated against real sites; see `src/lib/scoring.ts`.
+- Scan contribution to the backend is opt-in and best-effort; it never blocks the local scan if the backend is unreachable.

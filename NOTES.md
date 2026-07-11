@@ -8,9 +8,9 @@ This one command reads `docker-compose.yml` + the root `.env` and builds/starts 
 
 | Service    | What it runs                                                                 | Port                     |
 |------------|-------------------------------------------------------------------------------|--------------------------|
-| `db`       | `postgres:16-alpine`, database `consentcheck`                                | `localhost:5432`         |
-| `backend`  | FastAPI backend, `uvicorn app.main:app --reload` (waits for `db` to be healthy) | `localhost:8000` (docs at `/docs`) |
-| `website`  | Vite dev server for the public website (waits for `backend` to be healthy)    | `localhost:5173`         |
+| `db`       | `postgres:16-alpine`, database `cookiemnstr`                                | `localhost:5432`         |
+| `backend`  | FastAPI backend, `uvicorn app.main:app --reload` (waits for `db` to be healthy) | `localhost:5433` (docs at `/docs`) |
+| `website`  | Vite dev server for the public website (waits for `backend` to be healthy)    | `localhost:5434`         |
 | `extension`| `npm run build`, writes the extension bundle, then the container exits       | writes to `apps/extension/dist` (no port) |
 
 The `extension` container is not a long-running server — it just runs the build and stops. Load `apps/extension/dist` in Chrome via `chrome://extensions` → Developer mode → Load unpacked. To rebuild it after making changes without restarting everything else:

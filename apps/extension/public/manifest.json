@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "ConsentCheck",
+  "name": "CookieMnstr",
   "description": "Inspects the current website for cookies, trackers, consent-banner dark patterns, and privacy-policy disclosure gaps.",
   "version": "0.1.0",
   "action": {
     "default_popup": "popup.html",
-    "default_title": "ConsentCheck"
+    "default_title": "CookieMnstr"
   },
   "side_panel": {
     "default_path": "sidepanel.html"
@@ -21,6 +21,6 @@
       "all_frames": false
     }
   ],
-  "permissions": ["cookies", "storage", "activeTab", "scripting", "sidePanel"],
+  "permissions": ["cookies", "storage", "activeTab", "sidePanel"],
   "host_permissions": ["http://*/*", "https://*/*"]
 }

@@ -1,12 +1,12 @@
-name: consentcheck
+name: cookiemnstr
 
 services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-consentcheck}
-      POSTGRES_USER: ${POSTGRES_USER:-consentcheck}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-consentcheck}
+      POSTGRES_DB: ${POSTGRES_DB:-cookiemnstr}
+      POSTGRES_USER: ${POSTGRES_USER:-cookiemnstr}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cookiemnstr}
     ports:
       - "5432:5432"
     volumes:
@@ -22,14 +22,14 @@ services:
       context: ./backend
       target: development
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-consentcheck}:${POSTGRES_PASSWORD:-consentcheck}@db:5432/${POSTGRES_DB:-consentcheck}
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cookiemnstr}:${POSTGRES_PASSWORD:-cookiemnstr}@db:5432/${POSTGRES_DB:-cookiemnstr}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5434}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
       ADMIN_SCAN_KEY: ${ADMIN_SCAN_KEY:-}
       DOMAIN: ${DOMAIN:-localhost}
     ports:
-      - "8000:8000"
+      - "5433:8000"
     volumes:
       - ./backend:/app
     depends_on:
@@ -46,9 +46,9 @@ services:
       context: ./apps/website
       target: development
     environment:
-      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:5433}
     ports:
-      - "5173:5173"
+      - "5434:5173"
     volumes:
       - ./apps/website:/app
       - website_node_modules:/app/node_modules
@@ -61,12 +61,12 @@ services:
       context: ./apps/extension
       target: build
       args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:5433}
     environment:
-      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:5433}
     volumes:
-      - ./apps/extension/dist:/app/dist
-    command: npm run build
+      - ./apps/extension/dist:/output
+    command: ["cp", "-R", "/extension-dist/.", "/output/"]
     depends_on:
       backend:
         condition: service_healthy

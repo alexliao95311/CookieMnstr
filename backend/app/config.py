@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://consentcheck:password@localhost:5432/consentcheck"
+    database_url: str = "postgresql+psycopg://cookiemnstr:password@localhost:5432/cookiemnstr"
     openrouter_api_key: str = ""
     openrouter_model: str = "openai/gpt-4o-mini"
     allowed_origins: str = "http://localhost:5173"
