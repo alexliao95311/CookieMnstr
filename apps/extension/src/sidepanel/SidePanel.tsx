@@ -281,7 +281,7 @@ export function SidePanel() {
       <header className="sticky top-0 z-10 border-b border-border bg-card/95 px-5 py-4 backdrop-blur-sm">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-imperial text-xl text-golden shadow-sm" aria-hidden="true">●</span>
+          <img src="/logo.png" alt="" className="h-10 w-10 object-contain" />
           <div>
             <h1 className="text-base font-semibold tracking-tight text-imperial">CookieMnstr</h1>
             <p className="text-xs text-muted">Privacy report{domain ? ` · ${domain}` : ''}</p>

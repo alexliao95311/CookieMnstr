@@ -14,9 +14,7 @@ export function Popup() {
   return (
     <div className="flex w-80 flex-col bg-page">
       <header className="flex items-center gap-3 border-b border-border bg-card px-4 py-3.5">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-imperial text-lg text-golden shadow-sm" aria-hidden="true">
-          ●
-        </span>
+        <img src="/logo.png" alt="" className="h-9 w-9 object-contain" />
         <div>
           <h1 className="text-base font-semibold tracking-tight text-imperial">CookieMnstr</h1>
           <p className="text-[11px] text-muted">Privacy signals at a glance</p>

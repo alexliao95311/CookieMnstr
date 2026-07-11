@@ -448,3 +448,44 @@ produces `analysis.html` + bundles).
 closes, and is not shared across different browser profiles/windows using separate storage
 partitions if that ever applies. A policy that changes mid-session won't be picked up
 automatically; use "Re-analyze" for that.
+
+## Step 13: AI-generated purpose for unrecognized cookies — DONE
+
+For a cookie the local pattern list (`data/cookiePatterns.ts`) can't classify (`category ===
+'unknown'`), the Purpose column now automatically asks an LLM for a one-sentence guess based on
+the cookie's *name only* (never its value), showing a small pulsing loading bar while it's in
+flight.
+
+**Backend:**
+- `app/services/openrouter.py`: new `explain_cookie_purpose(name, domain=None)` — a separate,
+  much smaller/cheaper prompt than the policy-analysis one (single sentence, under 140 chars,
+  hedges with "likely"/"appears to" for ambiguous names), with its own in-memory cache keyed by
+  cookie name (`get_cached_cookie_purpose`/`cache_cookie_purpose`/`clear_cookie_purpose_cache`),
+  mirroring the existing content-hash cache pattern for policy analysis.
+- `app/schemas/cookie_explanation.py` + `app/routes/cookies.py`: new `POST /api/cookies/explain`
+  (`{name, domain}` → `{name, purpose, cached}`), registered in `main.py`.
+- 8 new backend tests (`tests/test_cookie_explanation.py`): API-key requirement, successful
+  explanation + cache write, second call skipping the HTTP request via cache, unparseable/HTTP
+  failure handling, and 3 route-level tests (success, blank-name rejection, error passthrough).
+  Full suite: **98/98 passing**.
+
+**Extension:**
+- `lib/api.ts`: `explainCookie(name, domain?)` → `POST /api/cookies/explain`.
+- `lib/storage.ts`: session-scoped cache keyed by cookie name
+  (`saveCachedCookiePurpose`/`getCachedCookiePurpose`) so the same unrecognized cookie isn't
+  re-explained every re-render or rescan within a session.
+- `components/CookieTable.tsx`: new `CookiePurposeCell` — for `category !== 'unknown'` it just
+  renders the existing rule-based purpose immediately (no network call, no delay). For
+  `'unknown'`, it checks the cache first, then calls `explainCookie`, then caches the result; the
+  loading state renders a small pulsing gray bar (`role="status"`) in place of the text. If the
+  AI call fails, it silently keeps the original generic fallback text rather than showing an
+  error in the middle of the table.
+
+**Verified:** `tsc -b` clean, `vitest run` 75/75 passing (extension), `npm run build` unchanged,
+backend `pytest` 98/98 passing.
+
+**Limitations:** the model only ever sees the cookie *name* (and optionally the domain) — never
+its value — so it's necessarily a guess, phrased with hedging language rather than certainty.
+Like the policy analysis feature, this requires the backend running with `OPENROUTER_API_KEY`
+configured; without it, unknown cookies simply keep their generic fallback text (the fetch fails
+silently rather than showing a table full of error messages).

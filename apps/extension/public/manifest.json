@@ -3,9 +3,21 @@
   "name": "CookieMnstr",
   "description": "Inspects the current website for cookies, trackers, consent-banner dark patterns, and privacy-policy disclosure gaps.",
   "version": "0.1.0",
+  "icons": {
+    "16": "logo.png",
+    "32": "logo.png",
+    "48": "logo.png",
+    "128": "logo.png"
+  },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "CookieMnstr"
+    "default_title": "CookieMnstr",
+    "default_icon": {
+      "16": "logo.png",
+      "32": "logo.png",
+      "48": "logo.png",
+      "128": "logo.png"
+    }
   },
   "side_panel": {
     "default_path": "sidepanel.html"

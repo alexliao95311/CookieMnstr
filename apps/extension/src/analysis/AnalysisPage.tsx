@@ -51,7 +51,7 @@ export function AnalysisPage() {
     <div className="min-h-screen bg-page text-ink">
       <header className="sticky top-0 z-10 border-b border-border bg-card/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-6 py-4 sm:px-10">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-imperial text-xl text-golden shadow-sm" aria-hidden="true">●</span>
+          <img src="/logo.png" alt="" className="h-10 w-10 object-contain" />
           <div>
             <p className="text-base font-semibold tracking-tight text-imperial">CookieMnstr</p>
             <p className="text-xs text-muted">Policy analysis</p>

@@ -64,3 +64,20 @@ export async function analyzePolicy(domain: string, policyUrl: string): Promise<
   }
   return response.json() as Promise<PolicyAnalyzeResponse>
 }
+
+/** Asks the backend to have an LLM guess a cookie's purpose from its name
+ * alone (never its value) — used only as a fallback for cookies the local
+ * pattern list in data/cookiePatterns.ts doesn't recognize. */
+export async function explainCookie(name: string, domain?: string): Promise<string> {
+  const response = await fetch(`${API_BASE_URL}/api/cookies/explain`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, domain }),
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.detail ?? `Cookie explanation failed with status ${response.status}`)
+  }
+  const data = (await response.json()) as { purpose: string }
+  return data.purpose
+}
