@@ -314,3 +314,40 @@ the one inside the shadow root), full `npm run build` unchanged (4 MV3 bundles).
 outside JS — there is no workaround, by design of the web platform. Content living inside a
 cross-origin iframe is a separate, still-open gap (the manifest's content script currently only
 runs in the top-level frame); not addressed in this pass.
+
+## Step 9: AI-powered privacy-policy analysis — DONE
+
+Wired the extension up to the backend's existing scrape-and-analyze pipeline
+(`POST /api/policies/analyze`, which the backend already implements: fetches the policy HTML
+server-side with SSRF protections, extracts readable text, and has an LLM extract structured
+disclosures — never a score). Added as an expanded section under the **Privacy policy** card
+specifically (not the other 3 policy-group cards), triggered on demand:
+
+- `types/policyAnalysis.ts`: TS mirror of the backend's `StructuredPolicyAnalysis` — 5 sections
+  (data collected, data usage, data sharing, user rights, other), ~23 individual claims, each a
+  `{ value: 'true'|'false'|'unclear'|'not_mentioned', evidence, confidence }`.
+- `lib/api.ts`: added `analyzePolicy(domain, policyUrl)` — POSTs to `/api/policies/analyze`.
+- `lib/policyFlags.ts`: new pure function comparing the AI's structured claims against what the
+  extension actually observed on the page (trackers, cookie retention) to produce neutral
+  "possible disclosure gap" flags — e.g. an advertising tracker detected but the policy doesn't
+  clearly confirm sharing with advertisers. Also surfaces a few notable disclosures straight
+  from the policy text regardless of observed behavior (sale of data, AI/model-training use,
+  missing opt-out, no children's-data mention). Unit tested in isolation (9 tests) — it's pure
+  data-in/data-out, no DOM or network dependency.
+- `sidepanel/SidePanel.tsx`: the Privacy Policy card now has an "Analyze with AI" button
+  (idle → loading → error-with-retry → done states). Once done it shows: derived flags as amber
+  callouts, a 6-field highlight grid (advertising sharing, sale of data, analytics, AI/model
+  training, deletion right, retention clarity) with color-coded Yes/No/Unclear/Not-mentioned
+  badges, and a "Show full breakdown" toggle revealing all 5 categories/~23 claims with evidence
+  shown on hover. Kept collapsed by default so the Policy tab isn't overwhelming.
+
+**Verified:** `tsc -b` clean, `vitest run` 75/75 passing (9 new for `derivePolicyFlags`), full
+`npm run build` unchanged (still 4 MV3 bundles). Requires the backend running with
+`OPENROUTER_API_KEY` set — the button surfaces the backend's error message directly (e.g. "not
+configured") with a Retry action rather than failing silently.
+
+**Limitations:** analysis requires the backend to be reachable and configured — this feature
+does nothing for a fully offline/backend-less setup, unlike cookie/tracker/consent-banner
+detection which are all local-only. The 5-category schema is fixed; it won't surface something
+outside those ~23 predefined questions. Flags are still pattern/rule-based comparisons, not a
+legal judgment.

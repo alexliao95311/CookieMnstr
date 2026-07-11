@@ -4,9 +4,12 @@ import { ContributePanel } from '../components/ContributePanel'
 import { CookieTable } from '../components/CookieTable'
 import { TrackerList } from '../components/TrackerList'
 import { WarningList } from '../components/WarningList'
+import { analyzePolicy } from '../lib/api'
+import { derivePolicyFlags } from '../lib/policyFlags'
 import { useActiveScan } from '../lib/useActiveScan'
-import type { CookieScanResult } from '../types/cookies'
+import type { CookieCounts, CookieScanResult } from '../types/cookies'
 import type { DiscoveredPolicy, PolicyGroup } from '../types/policies'
+import type { PolicyAnalyzeResponse, PolicyFieldClaim, PolicyFieldValue } from '../types/policyAnalysis'
 import type { ConsentBannerFinding } from '../types/scans'
 import type { DetectedTracker } from '../types/trackers'
 
@@ -71,7 +74,205 @@ const POLICY_GROUP_LABELS: [keyof DiscoveredPolicy, string][] = [
   ['terms', 'Terms'],
 ]
 
-function PolicyGroupCard({ label, group }: { label: string; group: PolicyGroup }) {
+const VALUE_BADGE_STYLES: Record<PolicyFieldValue, string> = {
+  true: 'bg-blue-100 text-blue-800 border-blue-300',
+  false: 'bg-neutral-100 text-neutral-600 border-neutral-300',
+  unclear: 'bg-amber-100 text-amber-800 border-amber-300',
+  not_mentioned: 'bg-neutral-50 text-neutral-400 border-neutral-200',
+}
+
+const VALUE_LABELS: Record<PolicyFieldValue, string> = {
+  true: 'Yes',
+  false: 'No',
+  unclear: 'Unclear',
+  not_mentioned: 'Not mentioned',
+}
+
+function ValueBadge({ value }: { value: PolicyFieldValue }) {
+  return (
+    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${VALUE_BADGE_STYLES[value]}`}>
+      {VALUE_LABELS[value]}
+    </span>
+  )
+}
+
+function humanizeKey(key: string): string {
+  const spaced = key.replace(/([A-Z])/g, ' $1').toLowerCase().trim()
+  const capitalized = spaced.charAt(0).toUpperCase() + spaced.slice(1)
+  return capitalized.replace(/\bai\b/i, 'AI')
+}
+
+function ClaimSection({ title, claims }: { title: string; claims: object }) {
+  const entries = Object.entries(claims) as [string, PolicyFieldClaim][]
+  return (
+    <div>
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">{title}</p>
+      <ul className="flex flex-col gap-1">
+        {entries.map(([key, field]) => (
+          <li
+            key={key}
+            className="flex items-center justify-between gap-2 rounded-md border border-neutral-100 px-2 py-1 text-xs"
+          >
+            <span className="text-neutral-700">{humanizeKey(key)}</span>
+            <span className="flex items-center gap-1.5">
+              {field.evidence && (
+                <span className="max-w-[10rem] truncate text-neutral-400" title={field.evidence}>
+                  “{field.evidence}”
+                </span>
+              )}
+              <ValueBadge value={field.value} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function PolicyAiAnalysis({
+  domain,
+  policyUrl,
+  trackers,
+  cookieCounts,
+}: {
+  domain: string
+  policyUrl: string
+  trackers: DetectedTracker[]
+  cookieCounts: CookieCounts
+}) {
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'done'>('idle')
+  const [error, setError] = useState('')
+  const [analysis, setAnalysis] = useState<PolicyAnalyzeResponse | null>(null)
+  const [expanded, setExpanded] = useState(false)
+
+  async function runAnalysis() {
+    setStatus('loading')
+    setError('')
+    try {
+      const response = await analyzePolicy(domain, policyUrl)
+      setAnalysis(response)
+      setStatus('done')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Analysis failed')
+      setStatus('error')
+    }
+  }
+
+  if (status === 'idle') {
+    return (
+      <div className="mt-3 border-t border-neutral-200 pt-3">
+        <button
+          type="button"
+          onClick={runAnalysis}
+          className="w-full rounded-md bg-neutral-900 px-3 py-2 text-xs font-medium text-white hover:bg-neutral-700"
+        >
+          Analyze with AI
+        </button>
+        <p className="mt-1.5 text-[11px] text-neutral-400">
+          Fetches the policy text on the server and asks a language model to summarize its disclosures.
+          It never computes a score or a legal conclusion.
+        </p>
+      </div>
+    )
+  }
+
+  if (status === 'loading') {
+    return (
+      <div className="mt-3 border-t border-neutral-200 pt-3">
+        <p className="text-sm text-neutral-500">Reading and analyzing the policy…</p>
+      </div>
+    )
+  }
+
+  if (status === 'error') {
+    return (
+      <div className="mt-3 border-t border-neutral-200 pt-3">
+        <p className="text-sm text-red-600">Could not analyze this policy: {error}</p>
+        <button
+          type="button"
+          onClick={runAnalysis}
+          className="mt-2 rounded-md border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-100"
+        >
+          Retry
+        </button>
+      </div>
+    )
+  }
+
+  const sa = analysis!.structuredAnalysis
+  const flags = derivePolicyFlags(sa, { trackers, cookieCounts })
+  const highlights: [string, PolicyFieldClaim][] = [
+    ['Advertising sharing', sa.dataSharing.advertisers],
+    ['Sale of data', sa.dataSharing.saleOfData],
+    ['Analytics usage', sa.dataUsage.analytics],
+    ['AI / model training', sa.dataUsage.aiOrModelTraining],
+    ['Data deletion right', sa.userRights.deletion],
+    ['Retention period clarity', sa.other.retentionPeriodClarity],
+  ]
+
+  return (
+    <div className="mt-3 border-t border-neutral-200 pt-3">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">AI policy analysis</p>
+        <span className="text-[11px] text-neutral-400">
+          {analysis!.characterCount.toLocaleString()} chars{analysis!.analysisCached ? ' · cached' : ''}
+        </span>
+      </div>
+
+      <div className="mt-2 flex flex-col gap-2">
+        {flags.length === 0 ? (
+          <p className="text-sm text-neutral-500">No notable gaps were found by the analysis.</p>
+        ) : (
+          flags.map((flag) => (
+            <div key={flag.id} className="rounded-md border border-amber-200 bg-amber-50 p-2">
+              <p className="text-sm font-medium text-amber-900">{flag.summary}</p>
+              <p className="mt-0.5 text-xs text-amber-700">{flag.detail}</p>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {highlights.map(([label, field]) => (
+          <div key={label} className="rounded-md border border-neutral-200 p-2">
+            <p className="text-[11px] text-neutral-500">{label}</p>
+            <div className="mt-0.5">
+              <ValueBadge value={field.value} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setExpanded((value) => !value)}
+        className="mt-3 text-xs font-medium text-blue-600 hover:underline"
+      >
+        {expanded ? 'Hide full breakdown' : 'Show full breakdown'}
+      </button>
+
+      {expanded && (
+        <div className="mt-2 flex flex-col gap-3">
+          <ClaimSection title="Data collected" claims={sa.dataCollected} />
+          <ClaimSection title="Data usage" claims={sa.dataUsage} />
+          <ClaimSection title="Data sharing" claims={sa.dataSharing} />
+          <ClaimSection title="User rights" claims={sa.userRights} />
+          <ClaimSection title="Other" claims={sa.other} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PolicyGroupCard({
+  label,
+  group,
+  aiAnalysis,
+}: {
+  label: string
+  group: PolicyGroup
+  aiAnalysis?: { domain: string; trackers: DetectedTracker[]; cookieCounts: CookieCounts }
+}) {
   const [copied, setCopied] = useState(false)
 
   if (!group.best) {
@@ -129,15 +330,38 @@ function PolicyGroupCard({ label, group }: { label: string; group: PolicyGroup }
           {group.candidates.length - 1} other candidate link(s) found for this category.
         </p>
       )}
+      {aiAnalysis && (
+        <PolicyAiAnalysis
+          domain={aiAnalysis.domain}
+          policyUrl={best.url}
+          trackers={aiAnalysis.trackers}
+          cookieCounts={aiAnalysis.cookieCounts}
+        />
+      )}
     </div>
   )
 }
 
-function PolicyPanel({ policy }: { policy: DiscoveredPolicy }) {
+function PolicyPanel({
+  policy,
+  domain,
+  trackers,
+  cookieCounts,
+}: {
+  policy: DiscoveredPolicy
+  domain: string
+  trackers: DetectedTracker[]
+  cookieCounts: CookieCounts
+}) {
   return (
     <div className="flex flex-col gap-3">
       {POLICY_GROUP_LABELS.map(([key, label]) => (
-        <PolicyGroupCard key={key} label={label} group={policy[key]} />
+        <PolicyGroupCard
+          key={key}
+          label={label}
+          group={policy[key]}
+          aiAnalysis={key === 'privacyPolicy' ? { domain, trackers, cookieCounts } : undefined}
+        />
       ))}
     </div>
   )
@@ -297,7 +521,14 @@ export function SidePanel() {
 
           {activeTab === 'trackers' && <TrackersPanel trackers={result.trackers} />}
 
-          {activeTab === 'policy' && <PolicyPanel policy={result.policy} />}
+          {activeTab === 'policy' && (
+            <PolicyPanel
+              policy={result.policy}
+              domain={domain}
+              trackers={result.trackers}
+              cookieCounts={result.cookieScan.counts}
+            />
+          )}
 
           {activeTab === 'warnings' && (
             <div className="flex flex-col gap-6">

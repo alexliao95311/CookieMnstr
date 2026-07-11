@@ -1,5 +1,6 @@
 import type { ScanResult } from '../types/scans'
 import type { WebsiteProfile } from '../types/website'
+import type { PolicyAnalyzeResponse } from '../types/policyAnalysis'
 import { sanitizeForUpload } from './sanitization'
 import { buildUploadPayload } from './uploadPayload'
 
@@ -46,4 +47,20 @@ export async function fetchWebsiteProfile(domain: string): Promise<WebsiteProfil
     throw new Error(`Failed to fetch website profile for ${domain}`)
   }
   return response.json() as Promise<WebsiteProfile>
+}
+
+/** Fetches the policy page server-side, extracts readable text, and has an
+ * LLM extract structured disclosures (never a score) — the scrape and the
+ * analysis both happen on the backend, never in the page context. */
+export async function analyzePolicy(domain: string, policyUrl: string): Promise<PolicyAnalyzeResponse> {
+  const response = await fetch(`${API_BASE_URL}/api/policies/analyze`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ domain, policy_url: policyUrl }),
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.detail ?? `Policy analysis failed with status ${response.status}`)
+  }
+  return response.json() as Promise<PolicyAnalyzeResponse>
 }
