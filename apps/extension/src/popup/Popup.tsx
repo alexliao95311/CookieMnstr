@@ -1,40 +1,8 @@
-import { useEffect, useState } from 'react'
 import { ScoreCard } from '../components/ScoreCard'
-import type { ScanResult } from '../types/scans'
-
-function activeTabDomain(): Promise<string | null> {
-  return new Promise((resolve) => {
-    chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
-      try {
-        resolve(tab?.url ? new URL(tab.url).hostname : null)
-      } catch {
-        resolve(null)
-      }
-    })
-  })
-}
+import { useActiveScan } from '../lib/useActiveScan'
 
 export function Popup() {
-  const [domain, setDomain] = useState<string | null>(null)
-  const [result, setResult] = useState<ScanResult | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    activeTabDomain().then((activeDomain) => {
-      setDomain(activeDomain)
-      if (!activeDomain) {
-        setLoading(false)
-        return
-      }
-      chrome.runtime.sendMessage(
-        { type: 'GET_SCAN_RESULT', domain: activeDomain },
-        (response) => {
-          setResult(response?.result ?? null)
-          setLoading(false)
-        },
-      )
-    })
-  }, [])
+  const { domain, result, loading } = useActiveScan()
 
   function openSidePanel() {
     chrome.windows.getCurrent((window) => {

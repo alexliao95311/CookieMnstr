@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ScoreCard } from '../components/ScoreCard'
 import { CookieTable } from '../components/CookieTable'
 import { TrackerList } from '../components/TrackerList'
 import { WarningList } from '../components/WarningList'
+import { useActiveScan } from '../lib/useActiveScan'
 import type { CookieScanResult } from '../types/cookies'
 import type { DetectedTracker } from '../types/trackers'
-import type { ScanResult } from '../types/scans'
 
 function CookiesPanel({ cookieScan }: { cookieScan: CookieScanResult }) {
   if (cookieScan.status === 'permission_denied') {
@@ -88,60 +88,9 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'warnings', label: 'Warnings' },
 ]
 
-function activeTabDomain(): Promise<string | null> {
-  return new Promise((resolve) => {
-    chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
-      try {
-        resolve(tab?.url ? new URL(tab.url).hostname : null)
-      } catch {
-        resolve(null)
-      }
-    })
-  })
-}
-
 export function SidePanel() {
-  const [domain, setDomain] = useState<string | null>(null)
-  const [result, setResult] = useState<ScanResult | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { domain, result, loading, rescan } = useActiveScan()
   const [activeTab, setActiveTab] = useState<TabId>('overview')
-
-  function load() {
-    setLoading(true)
-    activeTabDomain().then((activeDomain) => {
-      setDomain(activeDomain)
-      if (!activeDomain) {
-        setLoading(false)
-        return
-      }
-      chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULT', domain: activeDomain }, (response) => {
-        setResult(response?.result ?? null)
-        setLoading(false)
-      })
-    })
-  }
-
-  useEffect(() => {
-    load()
-
-    function onMessage(message: { type: string; domain?: string; result?: ScanResult }) {
-      if (message.type === 'SCAN_RESULT_UPDATED' && message.domain === domain) {
-        setResult(message.result ?? null)
-      }
-    }
-    chrome.runtime.onMessage.addListener(onMessage)
-    return () => chrome.runtime.onMessage.removeListener(onMessage)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  function rescan() {
-    if (!domain) return
-    setLoading(true)
-    chrome.runtime.sendMessage({ type: 'REQUEST_RESCAN', domain }, (response) => {
-      setResult(response?.result ?? null)
-      setLoading(false)
-    })
-  }
 
   return (
     <div className="flex flex-col gap-4 p-5">
