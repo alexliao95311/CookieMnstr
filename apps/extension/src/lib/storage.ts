@@ -1,5 +1,6 @@
 import type { PageInfo } from '../types/messages'
 import type { ScanResult } from '../types/scans'
+import { normalizeScanResult } from './normalizeScanResult'
 
 const SCAN_KEY_PREFIX = 'scan:'
 const CONTRIBUTE_KEY = 'settings:contributeScans'
@@ -31,7 +32,8 @@ export async function saveScanResult(result: ScanResult): Promise<void> {
 
 export async function getScanResult(domain: string): Promise<ScanResult | undefined> {
   const stored = await chrome.storage.local.get(scanKey(domain))
-  return stored[scanKey(domain)] as ScanResult | undefined
+  const raw = stored[scanKey(domain)] as ScanResult | undefined
+  return normalizeScanResult(raw) ?? undefined
 }
 
 export async function getContributeScansSetting(): Promise<boolean> {

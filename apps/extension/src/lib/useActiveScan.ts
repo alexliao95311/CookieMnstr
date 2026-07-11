@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ScanResult } from '../types/scans'
+import { normalizeScanResult } from '../lib/normalizeScanResult'
 
 function getActiveTabDomain(): Promise<string | null> {
   return new Promise((resolve) => {
@@ -58,21 +59,21 @@ export function useActiveScan() {
 
     chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULT', domain }, (response) => {
       if (response?.result) {
-        setResult(response.result)
+        setResult(normalizeScanResult(response.result))
         setLoading(false)
         return
       }
       // No cached scan yet — the page may still be scanning, or predates
       // this extension load. Trigger one instead of leaving the UI stuck.
       chrome.runtime.sendMessage({ type: 'REQUEST_RESCAN', domain }, (rescanResponse) => {
-        setResult(rescanResponse?.result ?? null)
+        setResult(normalizeScanResult(rescanResponse?.result ?? null))
         setLoading(false)
       })
     })
 
     function onMessage(message: { type: string; domain?: string; result?: ScanResult }) {
       if (message.type === 'SCAN_RESULT_UPDATED' && message.domain === domain) {
-        setResult(message.result ?? null)
+        setResult(normalizeScanResult(message.result ?? null))
         setLoading(false)
       }
     }
@@ -84,7 +85,7 @@ export function useActiveScan() {
     if (!domain) return
     setLoading(true)
     chrome.runtime.sendMessage({ type: 'REQUEST_RESCAN', domain }, (response) => {
-      setResult(response?.result ?? null)
+      setResult(normalizeScanResult(response?.result ?? null))
       setLoading(false)
     })
   }
