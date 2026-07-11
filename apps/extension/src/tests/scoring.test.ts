@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { computeScore, gradeForScore } from '../lib/scoring'
 import type { CookieCounts } from '../types/cookies'
+import type { DiscoveredPolicy, PolicyCandidate } from '../types/policies'
 
 const emptyCookieCounts: CookieCounts = {
   total: 0,
@@ -11,6 +12,28 @@ const emptyCookieCounts: CookieCounts = {
   secureCount: 0,
   httpOnlyCount: 0,
   byCategory: { essential: 0, preferences: 0, analytics: 0, advertising: 0, unknown: 0 },
+}
+
+const emptyPolicyGroup = { best: null, candidates: [] }
+const noPolicy: DiscoveredPolicy = {
+  privacyPolicy: emptyPolicyGroup,
+  terms: emptyPolicyGroup,
+  cookiePolicy: emptyPolicyGroup,
+  privacyChoices: emptyPolicyGroup,
+}
+
+function policyWithPrivacyCandidate(overrides: Partial<PolicyCandidate> = {}): DiscoveredPolicy {
+  const candidate: PolicyCandidate = {
+    url: 'https://example.com/privacy',
+    text: 'Privacy Policy',
+    kind: 'privacy_policy',
+    score: 90,
+    sameOrigin: true,
+    inFooter: true,
+    reason: 'exact link text match for "Privacy Policy"',
+    ...overrides,
+  }
+  return { ...noPolicy, privacyPolicy: { best: candidate, candidates: [candidate] } }
 }
 
 describe('gradeForScore', () => {
@@ -29,10 +52,7 @@ describe('computeScore', () => {
       trackers: [],
       cookieCounts: emptyCookieCounts,
       consentBanner: { detected: true, signals: [] },
-      policy: {
-        best: { url: 'https://example.com/privacy', text: 'Privacy Policy', kind: 'privacy_policy', score: 90, sameOrigin: true, inFooter: true },
-        candidates: [],
-      },
+      policy: policyWithPrivacyCandidate(),
     })
     expect(result.finalScore).toBe(100)
     expect(result.grade).toBe('A')
@@ -61,7 +81,7 @@ describe('computeScore', () => {
         byCategory: { ...emptyCookieCounts.byCategory, advertising: 2 },
       },
       consentBanner: { detected: false, signals: [] },
-      policy: { best: null, candidates: [] },
+      policy: noPolicy,
     })
     expect(result.finalScore).toBeLessThan(100)
     expect(result.deductions.some((d) => d.ruleId === 'TRACKER_ADVERTISING')).toBe(true)
@@ -75,7 +95,7 @@ describe('computeScore', () => {
       trackers: [],
       cookieCounts: { ...emptyCookieCounts, total: 3, sessionCount: 3, secureCount: 1 },
       consentBanner: { detected: true, signals: [] },
-      policy: { best: { url: 'https://example.com/privacy', text: 'Privacy', kind: 'privacy_policy', score: 90, sameOrigin: true, inFooter: true }, candidates: [] },
+      policy: policyWithPrivacyCandidate({ text: 'Privacy' }),
     })
     const insecureDeduction = result.deductions.find((d) => d.ruleId === 'COOKIE_INSECURE')
     expect(insecureDeduction).toBeDefined()
@@ -96,7 +116,7 @@ describe('computeScore', () => {
       trackers: manyTrackers,
       cookieCounts: emptyCookieCounts,
       consentBanner: { detected: true, signals: [] },
-      policy: { best: { url: 'https://example.com/privacy', text: 'Privacy', kind: 'privacy_policy', score: 90, sameOrigin: true, inFooter: true }, candidates: [] },
+      policy: policyWithPrivacyCandidate({ text: 'Privacy' }),
     })
     const trackerDeductions = result.deductions
       .filter((d) => d.ruleId.startsWith('TRACKER_'))

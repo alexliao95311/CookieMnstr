@@ -99,7 +99,13 @@ async function buildScanResult(domain: string): Promise<ScanResult> {
   const cookieScan = await getCookieScan(domain)
   const pending = pendingPayloads.get(domain)
   const trackers = pending?.payload.trackers ?? []
-  const policy = pending?.payload.policy ?? { best: null, candidates: [] }
+  const emptyGroup = { best: null, candidates: [] }
+  const policy = pending?.payload.policy ?? {
+    privacyPolicy: emptyGroup,
+    terms: emptyGroup,
+    cookiePolicy: emptyGroup,
+    privacyChoices: emptyGroup,
+  }
   const consentBanner = pending?.payload.consentBanner ?? { detected: false, signals: [] }
 
   const score = computeScore({ trackers, cookieCounts: cookieScan.counts, consentBanner, policy })

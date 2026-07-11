@@ -146,3 +146,40 @@ empty — automatically falls back to `REQUEST_RESCAN` instead of leaving the UI
 **Limitations:** `chrome.tabs.onUpdated` fires for every tab, not just the active one, so
 `useActiveScan` re-queries the active tab on each event; harmless but slightly redundant with
 many background tabs open.
+
+## Step 5: Policy/terms/cookie-policy link discovery — DONE
+
+Reworked policy detection around 4 output groups instead of one flat "best link":
+
+- `types/policies.ts`: `PolicyLinkKind` narrowed to `privacy_policy | terms | cookie_policy |
+  privacy_choices` (the 4 groups the spec asks for); `PolicyCandidate` gained a `reason: string`
+  field (human-readable detection reason) alongside url/text/kind/score/sameOrigin/inFooter;
+  `DiscoveredPolicy` is now `{ privacyPolicy, terms, cookiePolicy, privacyChoices }`, each a
+  `PolicyGroup` (`{ best, candidates }`).
+- `content/detectPolicies.ts`: per-kind rule table (exact-phrase / loose-phrase / URL-pattern
+  weights) covering all 11 requested phrases (Privacy, Privacy Policy, Terms, Terms of Service,
+  Cookie Policy, Legal, Data Policy, Your Privacy Choices, Do Not Sell, CCPA, GDPR). Terms-only
+  matches use a deliberately lower weight tier than privacy/cookie/choices, per spec. Same-origin
+  and footer bonuses apply universally. `javascript:`/`mailto:`/`tel:`/bare `#` hrefs are
+  rejected before scoring. A bare "Legal" link is a weak fallback that only fires when no
+  stronger rule matched that anchor. Added `observePolicyLinks` (MutationObserver) so links
+  inserted after initial load are picked up — wired into `contentScript.ts` alongside the
+  existing tracker observer.
+- `lib/scoring.ts`: `scoreTransparency` now reads `policy.privacyPolicy.best` instead of the old
+  flat `policy.best`.
+- `sidepanel/SidePanel.tsx`: Policy tab now renders all 4 groups, each showing URL, link text,
+  confidence score, and detection reason, with **Copy URL** (clipboard) and **Open policy**
+  (new tab) buttons; a group with nothing found says so explicitly instead of being blank.
+- Fetching/analyzing the policy content itself was intentionally left alone — this pass only
+  discovers and ranks candidate links.
+
+**Verified:** `tsc -b` clean, `vitest run` 44/44 passing (13 new: exact/loose/URL scoring,
+relative-URL resolution, multi-kind grouping, same-origin/footer bonus ordering, external-domain
+links still being found (just lower-scored), terms-vs-privacy weight ordering, javascript:/#
+rejection, no-policy-found, CCPA/GDPR/Do-Not-Sell phrasing, reason-string content, and the
+dynamic-link `MutationObserver` firing/not-firing correctly), full `npm run build` unchanged.
+
+**Limitations:** phrase/URL matching is still pattern-based, not a real NLP understanding of the
+page — a policy link with unusual wording and no recognizable URL segment won't be found;
+"Legal" as a fallback signal is intentionally weak and can be wrong (e.g. a page whose only
+"Legal" link is a trademark notice, not a privacy policy).

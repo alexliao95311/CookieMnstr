@@ -139,7 +139,8 @@ export function scoreConsentBanner(finding: ConsentBannerFinding): ScoreDeductio
 }
 
 export function scoreTransparency(policy: DiscoveredPolicy): ScoreDeduction[] {
-  if (!policy.best) {
+  const best = policy.privacyPolicy.best
+  if (!best) {
     return [
       {
         ruleId: 'TRANSPARENCY_NO_POLICY',
@@ -150,13 +151,13 @@ export function scoreTransparency(policy: DiscoveredPolicy): ScoreDeduction[] {
       },
     ]
   }
-  if (policy.best.score < 40) {
+  if (best.score < 40) {
     return [
       {
         ruleId: 'TRANSPARENCY_WEAK_POLICY_LINK',
         points: capDeduction(6, CATEGORY_CAPS.transparency, 0),
         explanation: 'The discovered policy link had a low confidence score',
-        evidence: `Best candidate: ${policy.best.url} (score ${policy.best.score})`,
+        evidence: `Best candidate: ${best.url} (score ${best.score})`,
         confidence: 'low',
       },
     ]

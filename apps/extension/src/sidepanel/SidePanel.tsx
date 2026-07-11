@@ -5,7 +5,87 @@ import { TrackerList } from '../components/TrackerList'
 import { WarningList } from '../components/WarningList'
 import { useActiveScan } from '../lib/useActiveScan'
 import type { CookieScanResult } from '../types/cookies'
+import type { DiscoveredPolicy, PolicyGroup } from '../types/policies'
 import type { DetectedTracker } from '../types/trackers'
+
+const POLICY_GROUP_LABELS: [keyof DiscoveredPolicy, string][] = [
+  ['privacyPolicy', 'Privacy policy'],
+  ['cookiePolicy', 'Cookie policy'],
+  ['privacyChoices', 'Privacy choices / do not sell'],
+  ['terms', 'Terms'],
+]
+
+function PolicyGroupCard({ label, group }: { label: string; group: PolicyGroup }) {
+  const [copied, setCopied] = useState(false)
+
+  if (!group.best) {
+    return (
+      <div className="rounded-md border border-neutral-200 p-3">
+        <p className="text-sm font-medium text-neutral-900">{label}</p>
+        <p className="mt-1 text-sm text-neutral-500">No link was discovered on this page.</p>
+      </div>
+    )
+  }
+
+  const { best } = group
+
+  async function copyUrl() {
+    try {
+      await navigator.clipboard.writeText(best.url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      // Clipboard access can fail silently in some contexts; nothing to recover.
+    }
+  }
+
+  return (
+    <div className="rounded-md border border-neutral-200 p-3">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium text-neutral-900">{label}</p>
+        <span className="text-xs text-neutral-500">confidence {best.score}</span>
+      </div>
+      <p className="mt-1 truncate text-sm text-blue-600" title={best.url}>
+        {best.url}
+      </p>
+      <p className="mt-1 text-xs text-neutral-500">
+        Link text: "{best.text}" · {best.reason}
+      </p>
+      <div className="mt-2 flex gap-2">
+        <button
+          type="button"
+          onClick={copyUrl}
+          className="rounded-md border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-100"
+        >
+          {copied ? 'Copied!' : 'Copy URL'}
+        </button>
+        <a
+          href={best.url}
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-md border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-100"
+        >
+          Open policy
+        </a>
+      </div>
+      {group.candidates.length > 1 && (
+        <p className="mt-2 text-xs text-neutral-400">
+          {group.candidates.length - 1} other candidate link(s) found for this category.
+        </p>
+      )}
+    </div>
+  )
+}
+
+function PolicyPanel({ policy }: { policy: DiscoveredPolicy }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {POLICY_GROUP_LABELS.map(([key, label]) => (
+        <PolicyGroupCard key={key} label={label} group={policy[key]} />
+      ))}
+    </div>
+  )
+}
 
 function CookiesPanel({ cookieScan }: { cookieScan: CookieScanResult }) {
   if (cookieScan.status === 'permission_denied') {
@@ -160,19 +240,7 @@ export function SidePanel() {
 
           {activeTab === 'trackers' && <TrackersPanel trackers={result.trackers} />}
 
-          {activeTab === 'policy' &&
-            (result.policy.best ? (
-              <a
-                href={result.policy.best.url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-sm text-blue-600 underline"
-              >
-                {result.policy.best.url}
-              </a>
-            ) : (
-              <p className="text-sm text-neutral-500">No privacy policy link was discovered.</p>
-            ))}
+          {activeTab === 'policy' && <PolicyPanel policy={result.policy} />}
 
           {activeTab === 'warnings' && <WarningList deductions={result.score.deductions} />}
         </div>
