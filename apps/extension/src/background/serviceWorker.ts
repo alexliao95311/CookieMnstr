@@ -115,6 +115,23 @@ async function buildScanResult(domain: string): Promise<ScanResult> {
   }
 }
 
+const BADGE_COLORS: Record<ScanResult['score']['grade'], string> = {
+  A: '#059669',
+  B: '#65a30d',
+  C: '#d97706',
+  D: '#ea580c',
+  F: '#dc2626',
+}
+
+/** Chrome does not allow extensions to programmatically open the popup or
+ * side panel outside of a user gesture, so the toolbar badge is the
+ * automatic, gesture-free way to surface "the scan just finished" the
+ * instant a site loads. */
+async function updateBadgeForTab(tabId: number, grade: ScanResult['score']['grade']): Promise<void> {
+  await chrome.action.setBadgeText({ tabId, text: grade })
+  await chrome.action.setBadgeBackgroundColor({ tabId, color: BADGE_COLORS[grade] })
+}
+
 async function refreshScan(domain: string): Promise<ScanResult> {
   const result = await buildScanResult(domain)
   await saveScanResult(result)
@@ -143,7 +160,11 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
 
   if (message.type === 'CONTENT_SCAN_RESULT') {
     pendingPayloads.set(message.domain, message)
-    refreshScan(message.domain).then(() => sendResponse({ ok: true } satisfies MessageResponse))
+    const tabId = sender.tab?.id
+    refreshScan(message.domain).then((result) => {
+      if (tabId !== undefined) updateBadgeForTab(tabId, result.score.grade).catch(() => {})
+      sendResponse({ ok: true } satisfies MessageResponse)
+    })
     return true
   }
 

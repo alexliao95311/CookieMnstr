@@ -74,3 +74,47 @@ npm run build   # tsc -b + 3 vite builds -> dist/
 **Limitations:** category rules are name-pattern based, so an unfamiliar cookie name falls back
 to `unknown` rather than being guessed; `permission_denied` is largely defensive since `cookies`
 is a manifest-declared (not runtime-requested) permission and is granted at install time.
+
+## Step 3: Automatic scan indicator + tracker detection — DONE
+
+**Automatic scan indicator:** the content script already scans every page on load — that part
+was already automatic. "Pops up" as literally an auto-opened popup/side panel is not something
+Chrome allows: `chrome.action.openPopup()` / `chrome.sidePanel.open()` both require a user
+gesture, so a background listener firing on page load cannot open either one (this is a
+platform anti-annoyance restriction, not a missing feature). The closest fully-automatic,
+gesture-free equivalent — and what real extensions like this use — is a toolbar badge:
+`background/serviceWorker.ts` now sets the badge text to the letter grade and colors it
+per-grade (`updateBadgeForTab`) the instant a scan finishes for the tab that produced it, so
+the result is visible at a glance without any click.
+
+**Tracker detection**, rebuilt around a real signature database and multiple detection surfaces:
+
+- `types/trackers.ts`: 6 categories (`analytics`, `advertising`, `session_recording`,
+  `customer_support`, `social`, `tag_management`), `TrackerSignature` (id, provider, category,
+  domainPatterns, optional scriptPatterns, riskLevel, description), `DetectedTracker` (id,
+  provider, category, riskLevel, matchedUrl, detectionMethod, detectedAt).
+- `data/trackerSignatures.ts`: 34 signatures across all 6 categories (Google Analytics, Mixpanel,
+  Amplitude, Adobe Analytics, Matomo, Heap, Snowplow; Meta/TikTok/Google/Microsoft/LinkedIn/X/
+  Pinterest ads; Hotjar/FullStory/Clarity/Mouseflow/Lucky Orange/Smartlook; Intercom/Zendesk/
+  Drift/Crisp/Tawk.to; Facebook/X/LinkedIn/Pinterest/Instagram widgets; GTM/Adobe Launch/
+  Tealium/Segment) plus `matchTrackerSignatureByDomain` and `matchTrackerSignatureByScript`.
+- `content/detectTrackers.ts`: scans `script[src]`, `iframe[src]`, `img[src]` (image beacons),
+  and `link[rel~=preload/prefetch/dns-prefetch/preconnect][href]`, plus inline `<script>` text
+  content against `scriptPatterns` (catches `fbq(...)`, `dataLayer.push(...)`, etc. even with no
+  external request). A `MutationObserver` re-scans newly inserted nodes of both kinds. Findings
+  are deduplicated by tracker id via an exported, independently-tested `dedupeTrackers`.
+- `components/TrackerList.tsx` / `SidePanel.tsx` Trackers tab: each row says "detected on page"
+  with the detection method and a risk-level badge — never a claim about data actually sent.
+  Added the required summary row (total / analytics / advertising / session-recording /
+  high-risk counts).
+- `lib/scoring.ts`: updated for the renamed `provider` field (was `name`).
+
+**Verified:** `tsc -b` clean, `vitest run` 31/31 passing (13 new: signature-database shape,
+domain matching, script-pattern matching, dedup, and DOM-surface detection via jsdom), full
+`npm run build` still produces the same 4 MV3 bundles.
+
+**Commands:** same as Step 2 (`npm run test`, `npx tsc -b`, `npm run build`).
+
+**Limitations:** signature list (34 providers) is illustrative, not exhaustive — an unlisted
+tracker won't be flagged; script-pattern matching is regex-based and can miss obfuscated/
+minified loaders that don't call the expected global function by name.

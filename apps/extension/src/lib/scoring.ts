@@ -27,7 +27,7 @@ export function scoreTrackers(trackers: DetectedTracker[]): ScoreDeduction[] {
       ruleId: 'TRACKER_ADVERTISING',
       points,
       explanation: `${advertising.length} advertising tracker(s) detected`,
-      evidence: advertising.map((t) => t.name).join(', '),
+      evidence: advertising.map((t) => t.provider).join(', '),
       confidence: 'high',
     })
   }
@@ -40,7 +40,7 @@ export function scoreTrackers(trackers: DetectedTracker[]): ScoreDeduction[] {
       ruleId: 'TRACKER_SESSION_RECORDING',
       points,
       explanation: `${sessionRecording.length} session-recording tracker(s) detected`,
-      evidence: sessionRecording.map((t) => t.name).join(', '),
+      evidence: sessionRecording.map((t) => t.provider).join(', '),
       confidence: 'high',
     })
   }
@@ -53,7 +53,7 @@ export function scoreTrackers(trackers: DetectedTracker[]): ScoreDeduction[] {
       ruleId: 'TRACKER_ANALYTICS',
       points,
       explanation: `${analytics.length} analytics tracker(s) detected`,
-      evidence: analytics.map((t) => t.name).join(', '),
+      evidence: analytics.map((t) => t.provider).join(', '),
       confidence: 'medium',
     })
   }

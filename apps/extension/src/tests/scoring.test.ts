@@ -42,7 +42,15 @@ describe('computeScore', () => {
   it('deducts points for advertising trackers and long-lived cookies', () => {
     const result = computeScore({
       trackers: [
-        { id: 'meta-pixel', name: 'Meta Pixel', category: 'advertising', matchedUrl: 'https://connect.facebook.net/x.js', element: 'script' },
+        {
+          id: 'meta-pixel',
+          provider: 'Meta Pixel',
+          category: 'advertising',
+          riskLevel: 'high',
+          matchedUrl: 'https://connect.facebook.net/x.js',
+          detectionMethod: 'script_src',
+          detectedAt: '2026-07-10T00:00:00.000Z',
+        },
       ],
       cookieCounts: {
         ...emptyCookieCounts,
@@ -77,10 +85,12 @@ describe('computeScore', () => {
   it('never deducts more than a category cap', () => {
     const manyTrackers = Array.from({ length: 20 }, (_, i) => ({
       id: `tracker-${i}`,
-      name: `Tracker ${i}`,
+      provider: `Tracker ${i}`,
       category: 'session_recording' as const,
+      riskLevel: 'high' as const,
       matchedUrl: `https://tracker${i}.example.com/x.js`,
-      element: 'script' as const,
+      detectionMethod: 'script_src' as const,
+      detectedAt: '2026-07-10T00:00:00.000Z',
     }))
     const result = computeScore({
       trackers: manyTrackers,

@@ -4,6 +4,7 @@ import { CookieTable } from '../components/CookieTable'
 import { TrackerList } from '../components/TrackerList'
 import { WarningList } from '../components/WarningList'
 import type { CookieScanResult } from '../types/cookies'
+import type { DetectedTracker } from '../types/trackers'
 import type { ScanResult } from '../types/scans'
 
 function CookiesPanel({ cookieScan }: { cookieScan: CookieScanResult }) {
@@ -49,6 +50,30 @@ function CookiesPanel({ cookieScan }: { cookieScan: CookieScanResult }) {
         ))}
       </dl>
       <CookieTable cookies={cookieScan.cookies} />
+    </div>
+  )
+}
+
+function TrackersPanel({ trackers }: { trackers: DetectedTracker[] }) {
+  const stats: [string, number][] = [
+    ['Total trackers', trackers.length],
+    ['Analytics', trackers.filter((t) => t.category === 'analytics').length],
+    ['Advertising', trackers.filter((t) => t.category === 'advertising').length],
+    ['Session recording', trackers.filter((t) => t.category === 'session_recording').length],
+    ['High risk', trackers.filter((t) => t.riskLevel === 'high').length],
+  ]
+
+  return (
+    <div className="flex flex-col gap-4">
+      <dl className="grid grid-cols-3 gap-2 text-sm">
+        {stats.map(([label, value]) => (
+          <div key={label} className="rounded-md border border-neutral-200 p-2">
+            <dt className="text-xs text-neutral-500">{label}</dt>
+            <dd className="font-semibold text-neutral-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <TrackerList trackers={trackers} />
     </div>
   )
 }
@@ -184,7 +209,7 @@ export function SidePanel() {
 
           {activeTab === 'cookies' && <CookiesPanel cookieScan={result.cookieScan} />}
 
-          {activeTab === 'trackers' && <TrackerList trackers={result.trackers} />}
+          {activeTab === 'trackers' && <TrackersPanel trackers={result.trackers} />}
 
           {activeTab === 'policy' &&
             (result.policy.best ? (
