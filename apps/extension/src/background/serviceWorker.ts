@@ -7,10 +7,11 @@ import {
   savePageInfoForTab,
 } from '../lib/storage'
 import { submitScan } from '../lib/api'
-import type { CookieCategory, CookieSummary, ScannedCookie } from '../types/cookies'
+import type { CookieCategory, CookieCounts, CookieMetadata, CookieScanResult } from '../types/cookies'
 import type { ExtensionMessage, MessageResponse } from '../types/messages'
 import type { ScanResult } from '../types/scans'
 
+const THIRTY_DAYS_SECONDS = 60 * 60 * 24 * 30
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365
 
 const pendingPayloads = new Map<string, ExtensionMessage & { type: 'CONTENT_SCAN_RESULT' }>()
@@ -19,57 +20,94 @@ function emptyCategoryCounts(): Record<CookieCategory, number> {
   return { essential: 0, preferences: 0, analytics: 0, advertising: 0, unknown: 0 }
 }
 
-async function scanCookiesForDomain(domain: string): Promise<{ cookies: ScannedCookie[]; summary: CookieSummary }> {
-  const rawCookies = await chrome.cookies.getAll({ domain })
-  const nowSeconds = Date.now() / 1000
+/** Wraps chrome.cookies.getAll in a Promise and surfaces chrome.runtime.lastError
+ * (rather than letting it fail silently), since the callback API never throws. */
+function getAllCookies(domain: string): Promise<chrome.cookies.Cookie[]> {
+  return new Promise((resolve, reject) => {
+    chrome.cookies.getAll({ domain }, (cookies) => {
+      if (chrome.runtime.lastError) {
+        reject(new Error(chrome.runtime.lastError.message))
+        return
+      }
+      resolve(cookies)
+    })
+  })
+}
 
-  const cookies: ScannedCookie[] = rawCookies.map((cookie) => ({
+function toCookieMetadata(cookie: chrome.cookies.Cookie): CookieMetadata {
+  return {
     name: cookie.name,
     domain: cookie.domain,
     path: cookie.path,
     secure: cookie.secure,
     httpOnly: cookie.httpOnly,
-    session: cookie.session,
     sameSite: cookie.sameSite,
+    session: cookie.session,
     expirationDate: cookie.expirationDate,
-    firstParty: cookie.domain.replace(/^\./, '') === domain.replace(/^\./, ''),
+    hostOnly: cookie.hostOnly,
     category: classifyCookieName(cookie.name),
-  }))
+  }
+}
 
-  const summary: CookieSummary = {
+function countCookies(cookies: CookieMetadata[]): CookieCounts {
+  const nowSeconds = Date.now() / 1000
+  const counts: CookieCounts = {
     total: cookies.length,
+    sessionCount: 0,
+    persistentCount: 0,
+    overThirtyDaysCount: 0,
+    overOneYearCount: 0,
+    secureCount: 0,
+    httpOnlyCount: 0,
     byCategory: emptyCategoryCounts(),
-    thirdPartyCount: 0,
-    persistentOverOneYearCount: 0,
-    insecureCount: 0,
   }
 
   for (const cookie of cookies) {
-    summary.byCategory[cookie.category] += 1
-    if (!cookie.firstParty) summary.thirdPartyCount += 1
-    if (!cookie.secure) summary.insecureCount += 1
-    if (!cookie.session && cookie.expirationDate && cookie.expirationDate - nowSeconds > ONE_YEAR_SECONDS) {
-      summary.persistentOverOneYearCount += 1
+    counts.byCategory[cookie.category] += 1
+    if (cookie.secure) counts.secureCount += 1
+    if (cookie.httpOnly) counts.httpOnlyCount += 1
+
+    if (cookie.session) {
+      counts.sessionCount += 1
+      continue
+    }
+    counts.persistentCount += 1
+    if (cookie.expirationDate && cookie.expirationDate - nowSeconds > THIRTY_DAYS_SECONDS) {
+      counts.overThirtyDaysCount += 1
+    }
+    if (cookie.expirationDate && cookie.expirationDate - nowSeconds > ONE_YEAR_SECONDS) {
+      counts.overOneYearCount += 1
     }
   }
 
-  return { cookies, summary }
+  return counts
+}
+
+async function getCookieScan(domain: string): Promise<CookieScanResult> {
+  try {
+    const rawCookies = await getAllCookies(domain)
+    const cookies = rawCookies.map(toCookieMetadata)
+    return { status: 'ok', domain, cookies, counts: countCookies(cookies) }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    const status = /permission/i.test(message) ? 'permission_denied' : 'error'
+    return { status, domain, cookies: [], counts: countCookies([]), error: message }
+  }
 }
 
 async function buildScanResult(domain: string): Promise<ScanResult> {
-  const { cookies, summary } = await scanCookiesForDomain(domain)
+  const cookieScan = await getCookieScan(domain)
   const pending = pendingPayloads.get(domain)
   const trackers = pending?.payload.trackers ?? []
   const policy = pending?.payload.policy ?? { best: null, candidates: [] }
   const consentBanner = pending?.payload.consentBanner ?? { detected: false, signals: [] }
 
-  const score = computeScore({ trackers, cookieSummary: summary, consentBanner, policy })
+  const score = computeScore({ trackers, cookieCounts: cookieScan.counts, consentBanner, policy })
 
   return {
     domain,
     scannedAt: new Date().toISOString(),
-    cookies,
-    cookieSummary: summary,
+    cookieScan,
     trackers,
     policy,
     consentBanner,

@@ -1,4 +1,4 @@
-import type { CookieSummary, ScannedCookie } from './cookies'
+import type { CookieScanResult } from './cookies'
 import type { DetectedTracker } from './trackers'
 import type { DiscoveredPolicy } from './policies'
 
@@ -31,8 +31,7 @@ export interface ScoreBreakdown {
 export interface ScanResult {
   domain: string
   scannedAt: string
-  cookies: ScannedCookie[]
-  cookieSummary: CookieSummary
+  cookieScan: CookieScanResult
   trackers: DetectedTracker[]
   policy: DiscoveredPolicy
   consentBanner: ConsentBannerFinding

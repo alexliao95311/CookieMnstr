@@ -5,23 +5,37 @@ export type CookieCategory =
   | 'advertising'
   | 'unknown'
 
-export interface ScannedCookie {
+/** Safe cookie metadata only — never includes the cookie's value. */
+export interface CookieMetadata {
   name: string
   domain: string
   path: string
   secure: boolean
   httpOnly: boolean
-  session: boolean
   sameSite: string
+  session: boolean
   expirationDate?: number
-  firstParty: boolean
+  hostOnly: boolean
   category: CookieCategory
 }
 
-export interface CookieSummary {
+export interface CookieCounts {
   total: number
+  sessionCount: number
+  persistentCount: number
+  overThirtyDaysCount: number
+  overOneYearCount: number
+  secureCount: number
+  httpOnlyCount: number
   byCategory: Record<CookieCategory, number>
-  thirdPartyCount: number
-  persistentOverOneYearCount: number
-  insecureCount: number
+}
+
+export type CookieScanStatus = 'ok' | 'permission_denied' | 'error'
+
+export interface CookieScanResult {
+  status: CookieScanStatus
+  domain: string
+  cookies: CookieMetadata[]
+  counts: CookieCounts
+  error?: string
 }

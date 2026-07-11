@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { computeScore, gradeForScore } from '../lib/scoring'
-import type { CookieSummary } from '../types/cookies'
+import type { CookieCounts } from '../types/cookies'
 
-const emptyCookieSummary: CookieSummary = {
+const emptyCookieCounts: CookieCounts = {
   total: 0,
+  sessionCount: 0,
+  persistentCount: 0,
+  overThirtyDaysCount: 0,
+  overOneYearCount: 0,
+  secureCount: 0,
+  httpOnlyCount: 0,
   byCategory: { essential: 0, preferences: 0, analytics: 0, advertising: 0, unknown: 0 },
-  thirdPartyCount: 0,
-  persistentOverOneYearCount: 0,
-  insecureCount: 0,
 }
 
 describe('gradeForScore', () => {
@@ -24,7 +27,7 @@ describe('computeScore', () => {
   it('gives a perfect score when nothing suspicious is found', () => {
     const result = computeScore({
       trackers: [],
-      cookieSummary: emptyCookieSummary,
+      cookieCounts: emptyCookieCounts,
       consentBanner: { detected: true, signals: [] },
       policy: {
         best: { url: 'https://example.com/privacy', text: 'Privacy Policy', kind: 'privacy_policy', score: 90, sameOrigin: true, inFooter: true },
@@ -41,7 +44,14 @@ describe('computeScore', () => {
       trackers: [
         { id: 'meta-pixel', name: 'Meta Pixel', category: 'advertising', matchedUrl: 'https://connect.facebook.net/x.js', element: 'script' },
       ],
-      cookieSummary: { ...emptyCookieSummary, persistentOverOneYearCount: 2, byCategory: { ...emptyCookieSummary.byCategory, advertising: 2 } },
+      cookieCounts: {
+        ...emptyCookieCounts,
+        total: 2,
+        persistentCount: 2,
+        secureCount: 2,
+        overOneYearCount: 2,
+        byCategory: { ...emptyCookieCounts.byCategory, advertising: 2 },
+      },
       consentBanner: { detected: false, signals: [] },
       policy: { best: null, candidates: [] },
     })
@@ -50,6 +60,18 @@ describe('computeScore', () => {
     expect(result.deductions.some((d) => d.ruleId === 'COOKIE_LONG_LIVED')).toBe(true)
     expect(result.deductions.some((d) => d.ruleId === 'CONSENT_BANNER_MISSING')).toBe(true)
     expect(result.deductions.some((d) => d.ruleId === 'TRANSPARENCY_NO_POLICY')).toBe(true)
+  })
+
+  it('deducts points for cookies missing the Secure flag', () => {
+    const result = computeScore({
+      trackers: [],
+      cookieCounts: { ...emptyCookieCounts, total: 3, sessionCount: 3, secureCount: 1 },
+      consentBanner: { detected: true, signals: [] },
+      policy: { best: { url: 'https://example.com/privacy', text: 'Privacy', kind: 'privacy_policy', score: 90, sameOrigin: true, inFooter: true }, candidates: [] },
+    })
+    const insecureDeduction = result.deductions.find((d) => d.ruleId === 'COOKIE_INSECURE')
+    expect(insecureDeduction).toBeDefined()
+    expect(insecureDeduction?.explanation).toContain('2 cookie(s)')
   })
 
   it('never deducts more than a category cap', () => {
@@ -62,7 +84,7 @@ describe('computeScore', () => {
     }))
     const result = computeScore({
       trackers: manyTrackers,
-      cookieSummary: emptyCookieSummary,
+      cookieCounts: emptyCookieCounts,
       consentBanner: { detected: true, signals: [] },
       policy: { best: { url: 'https://example.com/privacy', text: 'Privacy', kind: 'privacy_policy', score: 90, sameOrigin: true, inFooter: true }, candidates: [] },
     })

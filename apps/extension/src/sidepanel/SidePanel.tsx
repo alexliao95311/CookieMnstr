@@ -3,7 +3,55 @@ import { ScoreCard } from '../components/ScoreCard'
 import { CookieTable } from '../components/CookieTable'
 import { TrackerList } from '../components/TrackerList'
 import { WarningList } from '../components/WarningList'
+import type { CookieScanResult } from '../types/cookies'
 import type { ScanResult } from '../types/scans'
+
+function CookiesPanel({ cookieScan }: { cookieScan: CookieScanResult }) {
+  if (cookieScan.status === 'permission_denied') {
+    return (
+      <p className="text-sm text-amber-700">
+        CookieMnstr was denied permission to read cookies for this site.
+      </p>
+    )
+  }
+
+  if (cookieScan.status === 'error') {
+    return (
+      <p className="text-sm text-red-600">
+        Could not read cookies for this site{cookieScan.error ? `: ${cookieScan.error}` : '.'}
+      </p>
+    )
+  }
+
+  if (cookieScan.cookies.length === 0) {
+    return <p className="text-sm text-neutral-500">No cookies were found for this site.</p>
+  }
+
+  const { counts } = cookieScan
+  const stats: [string, number][] = [
+    ['Total', counts.total],
+    ['Session', counts.sessionCount],
+    ['Persistent', counts.persistentCount],
+    ['Over 30 days', counts.overThirtyDaysCount],
+    ['Over 1 year', counts.overOneYearCount],
+    ['Secure', counts.secureCount],
+    ['HttpOnly', counts.httpOnlyCount],
+  ]
+
+  return (
+    <div className="flex flex-col gap-4">
+      <dl className="grid grid-cols-3 gap-2 text-sm">
+        {stats.map(([label, value]) => (
+          <div key={label} className="rounded-md border border-neutral-200 p-2">
+            <dt className="text-xs text-neutral-500">{label}</dt>
+            <dd className="font-semibold text-neutral-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <CookieTable cookies={cookieScan.cookies} />
+    </div>
+  )
+}
 
 type TabId = 'overview' | 'cookies' | 'trackers' | 'policy' | 'warnings'
 
@@ -114,7 +162,7 @@ export function SidePanel() {
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 <div className="rounded-md border border-neutral-200 p-3">
                   <dt className="text-neutral-500">Cookies</dt>
-                  <dd className="text-lg font-semibold text-neutral-900">{result.cookies.length}</dd>
+                  <dd className="text-lg font-semibold text-neutral-900">{result.cookieScan.counts.total}</dd>
                 </div>
                 <div className="rounded-md border border-neutral-200 p-3">
                   <dt className="text-neutral-500">Trackers</dt>
@@ -134,7 +182,7 @@ export function SidePanel() {
             </div>
           )}
 
-          {activeTab === 'cookies' && <CookieTable cookies={result.cookies} />}
+          {activeTab === 'cookies' && <CookiesPanel cookieScan={result.cookieScan} />}
 
           {activeTab === 'trackers' && <TrackerList trackers={result.trackers} />}
 

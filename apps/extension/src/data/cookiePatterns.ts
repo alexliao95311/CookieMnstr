@@ -46,6 +46,10 @@ export const COOKIE_PATTERNS: CookiePattern[] = [
   { category: 'essential', pattern: /^auth_token$/i },
   { category: 'essential', pattern: /^access_token$/i },
   { category: 'essential', pattern: /^refresh_token$/i },
+  { category: 'essential', pattern: /session/i },
+  { category: 'essential', pattern: /csrf/i },
+  { category: 'essential', pattern: /auth/i },
+  { category: 'essential', pattern: /token/i },
 ]
 
 export function classifyCookieName(name: string): CookieCategory {

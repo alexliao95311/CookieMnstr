@@ -1,4 +1,4 @@
-import type { CookieSummary } from '../types/cookies'
+import type { CookieCounts } from '../types/cookies'
 import type { DetectedTracker } from '../types/trackers'
 import type { ConsentBannerFinding, ScoreBreakdown, ScoreDeduction } from '../types/scans'
 import type { DiscoveredPolicy } from '../types/policies'
@@ -61,42 +61,43 @@ export function scoreTrackers(trackers: DetectedTracker[]): ScoreDeduction[] {
   return deductions
 }
 
-export function scoreCookies(summary: CookieSummary): ScoreDeduction[] {
+export function scoreCookies(counts: CookieCounts): ScoreDeduction[] {
   const deductions: ScoreDeduction[] = []
   let used = 0
 
-  if (summary.byCategory.advertising > 0) {
-    const points = capDeduction(summary.byCategory.advertising * 2, CATEGORY_CAPS.cookies, used)
+  if (counts.byCategory.advertising > 0) {
+    const points = capDeduction(counts.byCategory.advertising * 2, CATEGORY_CAPS.cookies, used)
     used += points
     deductions.push({
       ruleId: 'COOKIE_ADVERTISING',
       points,
-      explanation: `${summary.byCategory.advertising} advertising cookie(s) found`,
-      evidence: `${summary.byCategory.advertising} cookies classified as advertising`,
+      explanation: `${counts.byCategory.advertising} advertising cookie(s) found`,
+      evidence: `${counts.byCategory.advertising} cookies classified as advertising`,
       confidence: 'high',
     })
   }
 
-  if (summary.persistentOverOneYearCount > 0) {
-    const points = capDeduction(summary.persistentOverOneYearCount * 3, CATEGORY_CAPS.cookies, used)
+  if (counts.overOneYearCount > 0) {
+    const points = capDeduction(counts.overOneYearCount * 3, CATEGORY_CAPS.cookies, used)
     used += points
     deductions.push({
       ruleId: 'COOKIE_LONG_LIVED',
       points,
-      explanation: `${summary.persistentOverOneYearCount} cookie(s) persist longer than one year`,
-      evidence: `${summary.persistentOverOneYearCount} cookies with expiration over 365 days`,
+      explanation: `${counts.overOneYearCount} cookie(s) persist longer than one year`,
+      evidence: `${counts.overOneYearCount} cookies with expiration over 365 days`,
       confidence: 'high',
     })
   }
 
-  if (summary.insecureCount > 0) {
-    const points = capDeduction(summary.insecureCount * 2, CATEGORY_CAPS.cookies, used)
+  const insecureCount = counts.total - counts.secureCount
+  if (insecureCount > 0) {
+    const points = capDeduction(insecureCount * 2, CATEGORY_CAPS.cookies, used)
     used += points
     deductions.push({
       ruleId: 'COOKIE_INSECURE',
       points,
-      explanation: `${summary.insecureCount} cookie(s) missing the Secure flag`,
-      evidence: `${summary.insecureCount} cookies without Secure`,
+      explanation: `${insecureCount} cookie(s) missing the Secure flag`,
+      evidence: `${insecureCount} cookies without Secure`,
       confidence: 'medium',
     })
   }
@@ -165,13 +166,13 @@ export function scoreTransparency(policy: DiscoveredPolicy): ScoreDeduction[] {
 
 export function computeScore(input: {
   trackers: DetectedTracker[]
-  cookieSummary: CookieSummary
+  cookieCounts: CookieCounts
   consentBanner: ConsentBannerFinding
   policy: DiscoveredPolicy
 }): ScoreBreakdown {
   const deductions = [
     ...scoreTrackers(input.trackers),
-    ...scoreCookies(input.cookieSummary),
+    ...scoreCookies(input.cookieCounts),
     ...scoreConsentBanner(input.consentBanner),
     ...scoreTransparency(input.policy),
   ]
