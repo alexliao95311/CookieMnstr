@@ -9,6 +9,7 @@ import httpx
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 MAX_REDIRECTS = 3
 REQUEST_TIMEOUT_SECONDS = 10.0
+RENDER_TIMEOUT_MS = 20_000
 ALLOWED_SCHEMES = {"http", "https"}
 BLOCKED_HOSTNAMES = {"localhost", "localhost.localdomain"}
 HTML_CONTENT_TYPES = ("text/html", "application/xhtml+xml")
@@ -105,3 +106,38 @@ async def fetch_policy_html(url: str) -> str:
         raise PolicyFetchError("Policy page exceeded the maximum number of redirects") from exc
 
     return b"".join(chunks).decode(response.encoding or "utf-8", errors="replace")
+
+
+async def fetch_rendered_policy_html(url: str) -> str:
+    """Falls back to a headless-browser render for pages whose actual policy
+    text is hydrated client-side (common on JS-heavy SPAs) and therefore
+    absent — or hidden inside a <script> JSON payload — in the raw HTTP
+    response `fetch_policy_html` sees. Same SSRF-safe URL validation, applied
+    both before navigating and after following any redirects."""
+    assert_safe_url(url)
+
+    # Imported lazily: Playwright/Chromium is an optional dependency only
+    # needed for this fallback path, not the fast common-case fetch.
+    from playwright.async_api import Error as PlaywrightError
+    from playwright.async_api import async_playwright
+
+    try:
+        async with async_playwright() as playwright:
+            browser = await playwright.chromium.launch()
+            try:
+                context = await browser.new_context(java_script_enabled=True)
+                page = await context.new_page()
+                page.set_default_navigation_timeout(RENDER_TIMEOUT_MS)
+                response = await page.goto(url, wait_until="networkidle")
+                if response is None:
+                    raise PolicyFetchError("Policy page did not return a response when rendered")
+                assert_safe_url(page.url)
+                if not response.ok:
+                    raise PolicyFetchError(f"Policy page render failed with status {response.status}")
+                html = await page.content()
+            finally:
+                await browser.close()
+    except PlaywrightError as exc:
+        raise PolicyFetchError(f"Policy page render failed: {exc}") from exc
+
+    return html

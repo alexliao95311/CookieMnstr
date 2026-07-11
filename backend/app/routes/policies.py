@@ -15,10 +15,22 @@ from app.services.openrouter import (
     get_cached_analysis,
 )
 from app.services.policy_extractor import extract_readable_text, hash_content, text_preview
-from app.services.policy_fetcher import PolicyFetchError, UnsafeUrlError, fetch_policy_html
+from app.services.policy_fetcher import (
+    PolicyFetchError,
+    UnsafeUrlError,
+    fetch_policy_html,
+    fetch_rendered_policy_html,
+)
 from app.utils.domain import InvalidDomainError, validate_domain
 
 router = APIRouter()
+
+# Below this, the static HTML almost certainly didn't contain the real policy
+# body (e.g. a JS-rendered SPA that hydrates the text client-side) — a real
+# privacy policy is realistically thousands of characters, not a couple
+# hundred, so this is a conservative "clearly failed" threshold, not a
+# "clearly succeeded" one.
+MIN_USABLE_TEXT_CHARS = 400
 
 
 def _analysis_from_stored(data: dict) -> StructuredPolicyAnalysis:
@@ -51,6 +63,20 @@ async def analyze_policy(body: PolicyAnalyzeRequest, db: Session = Depends(get_d
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     extracted_text = extract_readable_text(html)
+
+    if len(extracted_text) < MIN_USABLE_TEXT_CHARS:
+        # The static fetch almost certainly missed the real policy body (a
+        # JS-rendered SPA, or content hydrated from a <script> JSON payload
+        # our extractor correctly strips as executable code). Re-fetch with
+        # a headless browser so the AI actually sees the full policy text.
+        try:
+            rendered_html = await fetch_rendered_policy_html(body.policy_url)
+            rendered_text = extract_readable_text(rendered_html)
+            if len(rendered_text) > len(extracted_text):
+                html, extracted_text = rendered_html, rendered_text
+        except (UnsafeUrlError, PolicyFetchError):
+            pass  # Keep the shorter static-fetch text rather than failing the request.
+
     content_hash = hash_content(extracted_text)
     website = get_or_create(db, normalized_domain)
     existing = latest_policy_version(db, website.id)
