@@ -2,7 +2,7 @@ import type { RankingsResponse } from '../types/rankings'
 import type { WebsiteProfile } from '../types/website'
 import type { PolicyVersion, ScoreHistoryPoint } from '../types/history'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5433'
 
 async function getJSON<T>(path: string): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`)

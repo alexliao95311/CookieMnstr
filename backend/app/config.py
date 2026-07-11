@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://cookiemnstr:password@localhost:5432/cookiemnstr"
     openrouter_api_key: str = ""
     openrouter_model: str = "openai/gpt-4o-mini"
-    allowed_origins: str = "http://localhost:5173"
+    allowed_origins: str = "http://localhost:5434"
     admin_scan_key: str = ""
     domain: str = "localhost"
 

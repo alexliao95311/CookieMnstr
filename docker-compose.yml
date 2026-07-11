@@ -29,14 +29,14 @@ services:
       ADMIN_SCAN_KEY: ${ADMIN_SCAN_KEY:-}
       DOMAIN: ${DOMAIN:-localhost}
     ports:
-      - "5433:8000"
+      - "5433:5433"
     volumes:
       - ./backend:/app
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5433/health')"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -48,7 +48,7 @@ services:
     environment:
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:5433}
     ports:
-      - "5434:5173"
+      - "5434:5434"
     volumes:
       - ./apps/website:/app
       - website_node_modules:/app/node_modules
