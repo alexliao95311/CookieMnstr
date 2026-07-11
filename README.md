@@ -29,7 +29,7 @@ the purpose of a cookie whose name isn't in the local pattern list.
 </p>
 
 <p align="center">
-  <img src="apps/extension/public/extensionss.png" alt="CookieMnstr Chrome extension" width="100%" />
+  <img src="apps/website/public/extensionss.png" alt="CookieMnstr Chrome extension" width="100%" />
 </p>
 
 ---
