@@ -275,3 +275,42 @@ detection), full `npm run build` unchanged.
 **Limitations:** this closes the two concrete gaps found, plus the isolation bug — it's not a
 guarantee every possible real-world markup pattern is covered, since policy detection is still
 pattern-based rather than a real understanding of page content.
+
+## Step 8: Forbes.com still showed nothing — Shadow DOM — DONE
+
+User reported Forbes' footer ("Terms of Service / Privacy Statement / Cookie Preferences") still
+wasn't detected after Step 7's fixes, even though both phrases should have matched the existing
+loose patterns (`/terms/i`, `/privacy/i` — no exact-phrase-list dependency). That strongly
+suggested the anchors were never reaching `discoverPolicies` at all, not a scoring problem.
+
+Verified in jsdom: `document.querySelectorAll('a[href]')` does not pierce Shadow DOM — an anchor
+placed inside `element.attachShadow({mode:'open'})` is invisible to a plain query from an
+ancestor outside the shadow root. Many sites (especially ones with ad-tech/consent-management
+widgets or web-component design systems) render exactly this kind of footer/legal content inside
+a shadow root, which would explain consistent failure on some sites and not others regardless of
+wording.
+
+Fixed in `content/detectPolicies.ts`: replaced the flat `root.querySelectorAll('a[href]')` call
+with a recursive `collectAnchors(root)` that also descends into every *open* shadow root it
+finds (`element.shadowRoot`), at any depth. `observePolicyLinks`'s dynamic-link check was updated
+the same way. Closed shadow roots remain unreachable — that's a hard platform limitation, not a
+bug, and is documented as such.
+
+**Also fixed two unrelated but build-blocking bugs found while getting the suite green** (from
+a concurrent edit, not this task, but they blocked `tsc -b`/`vitest run`/`npm run build`, so
+fixed to unblock verification):
+- `background/serviceWorker.ts` had a duplicate `classifyCookieName` import and a missing `}`
+  that merged `maybeUploadScan`'s body into the next top-level `const`, breaking the whole file.
+- `tests/api.test.ts` and `tests/uploadPayload.test.ts` still used the pre-Step-5/6 flat
+  `policy: { best, candidates }` and `consentBanner: { signals }` shapes (and a `CookieMetadata`
+  fixture missing the newer `purpose` field), left over from before those types were reworked.
+  Updated the fixtures to the current shapes.
+
+**Verified:** `tsc -b` clean, `vitest run` 66/66 passing (1 new test: proves a plain
+`querySelectorAll` on the test root finds zero links while `discoverPolicies` correctly finds
+the one inside the shadow root), full `npm run build` unchanged (4 MV3 bundles).
+
+**Limitations:** closed shadow roots (`{mode: 'closed'}`) are intentionally unreachable from
+outside JS — there is no workaround, by design of the web platform. Content living inside a
+cross-origin iframe is a separate, still-open gap (the manifest's content script currently only
+runs in the top-level frame); not addressed in this pass.

@@ -184,6 +184,23 @@ function toGroup(candidates: Map<string, PolicyCandidate>): PolicyGroup {
   return { best: sorted[0] ?? null, candidates: sorted }
 }
 
+/** Regular querySelectorAll does not pierce shadow DOM boundaries, and many
+ * modern sites render their footer/legal links (or the surrounding widget)
+ * inside a web component's shadow root. Recurse into every *open* shadow
+ * root we can find; closed shadow roots are unreachable by design and
+ * there's no workaround for those. */
+function collectAnchors(root: ParentNode): HTMLAnchorElement[] {
+  const anchors: HTMLAnchorElement[] = Array.from(root.querySelectorAll<HTMLAnchorElement>('a[href]'))
+
+  root.querySelectorAll<Element>('*').forEach((el) => {
+    if (el.shadowRoot) {
+      anchors.push(...collectAnchors(el.shadowRoot))
+    }
+  })
+
+  return anchors
+}
+
 export function discoverPolicies(root: ParentNode = document): DiscoveredPolicy {
   const byKind: Record<PolicyLinkKind, Map<string, PolicyCandidate>> = {
     privacy_policy: new Map(),
@@ -192,7 +209,7 @@ export function discoverPolicies(root: ParentNode = document): DiscoveredPolicy 
     privacy_choices: new Map(),
   }
 
-  root.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((anchor) => {
+  collectAnchors(root).forEach((anchor) => {
     // One malformed anchor (e.g. an unusual href a browser API rejects)
     // must never abort discovery for the rest of the page.
     let candidates: PolicyCandidate[]
@@ -227,13 +244,14 @@ export function emptyDiscoveredPolicy(): DiscoveredPolicy {
 }
 
 /** Re-runs discovery whenever anchors are added dynamically (e.g. a footer
- * rendered after initial page load by client-side JS). */
+ * rendered after initial page load by client-side JS, including inside a
+ * web component that already had its shadow root attached). */
 export function observePolicyLinks(onChange: () => void): () => void {
   const observer = new MutationObserver((mutations) => {
     for (const mutation of mutations) {
       for (const node of Array.from(mutation.addedNodes)) {
         if (!(node instanceof Element)) continue
-        if (node.matches('a[href]') || node.querySelector('a[href]')) {
+        if (node.matches('a[href]') || node.querySelector('a[href]') || collectAnchors(node).length > 0) {
           onChange()
           return
         }
