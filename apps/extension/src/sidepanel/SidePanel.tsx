@@ -277,27 +277,35 @@ export function SidePanel() {
   const [activeTab, setActiveTab] = useState<TabId>('overview')
 
   return (
-    <div className="flex flex-col gap-4 p-5">
+    <div className="min-h-screen bg-page text-ink">
+      <header className="sticky top-0 z-10 border-b border-border bg-card/95 px-5 py-4 backdrop-blur-sm">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-neutral-900">CookieMnstr report</h1>
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-imperial text-xl text-golden shadow-sm" aria-hidden="true">●</span>
+          <div>
+            <h1 className="text-base font-semibold tracking-tight text-imperial">CookieMnstr</h1>
+            <p className="text-xs text-muted">Privacy report{domain ? ` · ${domain}` : ''}</p>
+          </div>
+        </div>
         <button
           type="button"
           onClick={rescan}
-          className="rounded-md border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100"
+          className="rounded-lg border border-imperial/20 px-3 py-1.5 text-sm font-medium text-imperial hover:border-imperial/40 hover:bg-surface"
         >
           Rescan
         </button>
       </div>
+      </header>
 
-      <div className="flex gap-1 border-b border-neutral-200">
+      <div className="flex gap-1 overflow-x-auto border-b border-border bg-surface/60 px-5 pt-2">
         {TABS.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
+            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${
               activeTab === tab.id
-                ? 'border-neutral-900 text-neutral-900'
+                ? 'border-golden text-imperial'
                 : 'border-transparent text-neutral-500 hover:text-neutral-700'
             }`}
           >
@@ -305,6 +313,8 @@ export function SidePanel() {
           </button>
         ))}
       </div>
+
+      <main className="p-5">
 
       {loading && <p className="text-sm text-neutral-500">Loading…</p>}
 
@@ -372,6 +382,7 @@ export function SidePanel() {
           )}
         </div>
       )}
+      </main>
     </div>
   )
 }

@@ -418,3 +418,33 @@ mentioned" flag was noise — removed.
 **Limitations:** the new tab's flag derivation uses whatever scan is currently cached for that
 domain (from the last time the side panel scanned it) — if no scan has run yet for that domain,
 flags will be based on empty tracker/cookie data until one exists.
+
+## Step 12: Cache completed policy analyses so "open in new tab" doesn't require re-clicking
+
+Previously, clicking "Open in new tab" opened `analysis.html` with every section starting fresh
+at "idle," even if the side panel had already run the analysis for that exact link — the user
+had to click "Analyze with AI" again for each section.
+
+Added a session-scoped cache keyed by policy URL (`lib/storage.ts`:
+`saveCachedPolicyAnalysis`/`getCachedPolicyAnalysis`, using `chrome.storage.session` like the
+existing per-tab page-info cache). `components/PolicyAiAnalysis.tsx` — the one component shared
+by both the side panel and the new-tab page — now:
+
+- Checks the cache for its `policyUrl` on mount (new transient `checking` status, renders
+  nothing while it resolves — normally a single tick) and jumps straight to the `done` view if
+  found, instead of always starting at `idle`.
+- Writes to the cache immediately after a successful analysis.
+
+Net effect: since both surfaces render the *same* component keyed by the *same* `policyUrl`,
+running "Analyze with AI" once in the side panel means the new tab shows that result instantly
+when opened — no re-click, no re-wait. Also added a small "Re-analyze" button next to "Show full
+breakdown" so caching doesn't trap the user on a stale result if the policy actually changes
+later in the session.
+
+**Verified:** `tsc -b` clean, `vitest run` 75/75 passing, full `npm run build` unchanged (still
+produces `analysis.html` + bundles).
+
+**Limitations:** cache is session-scoped (`chrome.storage.session`) — it clears when the browser
+closes, and is not shared across different browser profiles/windows using separate storage
+partitions if that ever applies. A policy that changes mid-session won't be picked up
+automatically; use "Re-analyze" for that.

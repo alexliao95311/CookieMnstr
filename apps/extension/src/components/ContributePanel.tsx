@@ -59,7 +59,7 @@ export function ContributePanel({ domain }: { domain: string | null }) {
   }
 
   return (
-    <div className="rounded-md border border-neutral-200 p-3">
+    <div className="rounded-xl border border-border bg-surface/60 p-3">
       <label className="flex items-start gap-2 text-sm text-neutral-700">
         <input
           type="checkbox"

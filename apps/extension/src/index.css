@@ -1,6 +1,65 @@
 @import "tailwindcss";
 
+@theme {
+  --color-imperial: #01295f;
+  --color-imperial-light: #0a3d7a;
+  --color-steel: #84a9c0;
+  --color-steel-light: #e8eff4;
+  --color-golden: #fcca46;
+  --color-rust: #813405;
+  --color-ink: #050401;
+  --color-muted: #5c6670;
+  --color-surface: #f4f6f8;
+  --color-border: #d8e2ea;
+  --color-page: #ffffff;
+  --color-card: #ffffff;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  /* Keep existing utility classes aligned with the website palette. */
+  --color-neutral-50: #f4f6f8;
+  --color-neutral-100: #e8eff4;
+  --color-neutral-200: #d8e2ea;
+  --color-neutral-300: #b8cad6;
+  --color-neutral-400: #84a9c0;
+  --color-neutral-500: #5c6670;
+  --color-neutral-600: #46515c;
+  --color-neutral-700: #2e3944;
+  --color-neutral-900: #050401;
+  --color-blue-100: #e8eff4;
+  --color-blue-300: #84a9c0;
+  --color-blue-600: #0a3d7a;
+  --color-blue-800: #01295f;
+  --color-amber-50: #fffaf0;
+  --color-amber-100: #fff1bd;
+  --color-amber-200: #fcca46;
+  --color-amber-600: #9a5609;
+  --color-amber-700: #813405;
+  --color-amber-800: #6a2b04;
+  --color-amber-900: #512103;
+}
+
+html {
+  background: var(--color-page);
+}
+
 body {
   margin: 0;
   color-scheme: light;
+  min-width: 320px;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background-color: var(--color-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+a,
+input {
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-imperial);
+  outline-offset: 2px;
 }
