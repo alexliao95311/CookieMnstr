@@ -14,6 +14,7 @@ export default defineConfig({
       input: {
         popup: 'popup.html',
         sidepanel: 'sidepanel.html',
+        analysis: 'analysis.html',
       },
     },
   },

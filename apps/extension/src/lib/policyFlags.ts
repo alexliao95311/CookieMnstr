@@ -98,14 +98,5 @@ export function derivePolicyFlags(
     })
   }
 
-  if (analysis.other.childrenOrMinors.value === 'not_mentioned') {
-    flags.push({
-      id: 'children_not_mentioned',
-      summary: "Policy doesn't mention children's or minors' data",
-      detail: 'No language about children or minors was found in the analyzed policy.',
-      confidence: 'low',
-    })
-  }
-
   return flags
 }

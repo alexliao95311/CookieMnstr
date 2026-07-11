@@ -136,9 +136,7 @@ describe('derivePolicyFlags', () => {
   })
 
   it('returns no flags for a clean analysis with no observed trackers or long-lived cookies', () => {
-    const analysis = { ...baseAnalysis() }
-    analysis.other = { ...analysis.other, childrenOrMinors: claim('false') }
-    const flags = derivePolicyFlags(analysis, { trackers: [], cookieCounts: emptyCookieCounts })
+    const flags = derivePolicyFlags(baseAnalysis(), { trackers: [], cookieCounts: emptyCookieCounts })
     expect(flags).toEqual([])
   })
 })

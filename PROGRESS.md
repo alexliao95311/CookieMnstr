@@ -351,3 +351,70 @@ does nothing for a fully offline/backend-less setup, unlike cookie/tracker/conse
 detection which are all local-only. The 5-category schema is fixed; it won't surface something
 outside those ~23 predefined questions. Flags are still pattern/rule-based comparisons, not a
 legal judgment.
+
+## Step 10: Fixed uncaught "Extension context invalidated" + AI analysis on all 4 cards
+
+Two issues reported together:
+
+1. Console showed `Uncaught Error: Extension context invalidated` thrown from inside a
+   `MutationObserver` callback in `content.js`. This happens whenever the extension is
+   reloaded/updated (e.g. during development via chrome://extensions) while a content script
+   instance is still attached to an already-open tab — every `chrome.runtime.*` call from that
+   orphaned instance then throws, since its messaging channel to the (new) background no longer
+   exists. Fixed in `content/contentScript.ts`: added `safeSendMessage()`, which checks
+   `chrome.runtime?.id` before sending and wraps the actual call in try/catch; on either failure
+   it disconnects the tracker/policy `MutationObserver`s instead of leaving them running forever
+   and erroring on every future DOM mutation. (The separate `service-worker.js:5 ... pushly cdn
+   script` error in the same console output is from the page's own third-party push-notification
+   widget failing to load — not this extension's code.)
+2. "Analyze with AI" was previously only wired up under the Privacy Policy card.
+   `sidepanel/SidePanel.tsx`'s `PolicyPanel` now passes the same `aiAnalysis` prop to all 4
+   policy-group cards (Privacy Policy, Cookie Policy, Privacy Choices, Terms) — same backend
+   call, same flag-derivation, same expandable breakdown, just available everywhere a link was
+   found.
+
+Also confirmed `OPENROUTER_API_KEY` already matches between the root `.env` and `backend/.env`
+(both point at the same key) — no sync was needed there.
+
+**Verified:** `tsc -b` clean, `vitest run` 75/75 still passing, full `npm run build` unchanged.
+
+**Note for the user:** the invalidated-context error only affects tabs that were already open
+*before* the extension was reloaded — reload those tabs (or the extension will pick them up
+fresh on next navigation) rather than expecting the fix to retroactively silence an already-
+orphaned instance mid-session.
+
+## Step 11: Full-page policy analysis tab + minor cleanup — DONE
+
+"Show full breakdown" should be able to open in a new tab, and mid-turn feedback: it should
+cover all 4 policy types there (not just Privacy Policy), and the "children/minors not
+mentioned" flag was noise — removed.
+
+- Removed the `children_not_mentioned` flag from `lib/policyFlags.ts` entirely (was low-value —
+  most policies simply don't mention this and it added noise rather than signal).
+- Extracted the previously side-panel-only rendering pieces into shared, reusable components so
+  the same analysis UI can appear in two places without duplication:
+  - `components/PolicyAnalysisDetails.tsx`: `ValueBadge`, `PolicyFlagsList`,
+    `PolicyHighlightsGrid`, `PolicyFullBreakdown` — pure presentation, no fetching.
+  - `components/PolicyAiAnalysis.tsx`: the stateful idle/loading/error/done fetch-and-render
+    component (previously defined inline in `SidePanel.tsx`), now takes a `defaultExpanded` prop
+    and an optional `onOpenInNewTab` callback so it can render either compact-and-collapsible
+    (side panel) or always-expanded with no new-tab link (the dedicated page, since you're
+    already there).
+- New `analysis.html` + `src/analysis/AnalysisPage.tsx`: a full extension tab (opened via
+  `chrome.tabs.create` — needs no extra manifest permission) that reads `domain` and a JSON
+  array of `{label, url}` for every policy group that had a link from the URL query string, then
+  renders one `PolicyAiAnalysis` section per group, each independently triggerable. It fetches
+  the tab's cached scan (`GET_SCAN_RESULT` for that domain) on mount to get the same
+  trackers/cookie data the side panel uses for flag derivation, since the new tab has no direct
+  access to the original page's DOM.
+- `SidePanel.tsx`'s `PolicyPanel` now builds the full `{label, url}` list across all 4 groups
+  and passes one shared `onOpenInNewTab` callback to every card — clicking it from *any* card
+  (Privacy Policy, Cookie Policy, Privacy Choices, or Terms) opens the same all-4-at-once page.
+  Registered `analysis.html` as a third input alongside popup/sidepanel in `vite.config.ts`.
+
+**Verified:** `tsc -b` clean, `vitest run` 75/75 passing, full `npm run build` now produces
+`analysis.html` + its bundle alongside the existing popup/sidepanel/background/content outputs.
+
+**Limitations:** the new tab's flag derivation uses whatever scan is currently cached for that
+domain (from the last time the side panel scanned it) — if no scan has run yet for that domain,
+flags will be based on empty tracker/cookie data until one exists.
