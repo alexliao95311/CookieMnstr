@@ -109,6 +109,30 @@ describe('discoverPolicies', () => {
     expect(typeof candidate?.score).toBe('number')
     expect(candidate?.reason).toContain('footer')
   })
+
+  it('falls back to aria-label when an icon-only link has no visible text', () => {
+    const root = container(`<footer><a href="/privacy" aria-label="Privacy Policy"><svg></svg></a></footer>`)
+    const { privacyPolicy } = discoverPolicies(root)
+    expect(privacyPolicy.best?.text).toBe('Privacy Policy')
+  })
+
+  it('falls back to the title attribute when there is no text or aria-label', () => {
+    const root = container(`<a href="/privacy-policy" title="Privacy Policy"><img /></a>`)
+    const { privacyPolicy } = discoverPolicies(root)
+    expect(privacyPolicy.best).not.toBeNull()
+  })
+
+  it('recognizes real-world terms wording beyond the literal word "terms"', () => {
+    const root = container(`<footer><a href="/gp/help/customer/display.html">Conditions of Use</a></footer>`)
+    const { terms } = discoverPolicies(root)
+    expect(terms.best).not.toBeNull()
+  })
+
+  it('still finds links inside a non-semantic footer container (div, not <footer>)', () => {
+    const root = container(`<div class="site-footer-wrapper"><a href="/privacy-policy">Privacy Policy</a></div>`)
+    const { privacyPolicy } = discoverPolicies(root)
+    expect(privacyPolicy.best?.inFooter).toBe(true)
+  })
 })
 
 describe('observePolicyLinks', () => {

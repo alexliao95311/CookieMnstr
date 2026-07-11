@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { classifyCookieName } from '../data/cookiePatterns'
+import { classifyCookieName, describeCookieName } from '../data/cookiePatterns'
 
-describe('classifyCookieName', () => {
+describe('cookie name helpers', () => {
   it('classifies known analytics cookies', () => {
     expect(classifyCookieName('_ga')).toBe('analytics')
     expect(classifyCookieName('_ga_ABC123')).toBe('analytics')
@@ -35,5 +35,12 @@ describe('classifyCookieName', () => {
 
   it('falls back to unknown for unrecognized cookies', () => {
     expect(classifyCookieName('totally_custom_cookie')).toBe('unknown')
+  })
+
+  it('describes known cookie purposes and falls back for unknown cookies', () => {
+    expect(describeCookieName('_ga')).toContain('Google Analytics')
+    expect(describeCookieName('totally_custom_cookie')).toBe(
+      'Unknown cookie purpose; likely a site-specific or custom cookie.',
+    )
   })
 })

@@ -1,3 +1,4 @@
+import { classifyCookieName, describeCookieName } from '../data/cookiePatterns'
 import { classifyCookieName } from '../data/cookiePatterns'
 import { submitScan } from '../lib/api'
 import { computeScore } from '../lib/scoring'
@@ -54,6 +55,7 @@ function toCookieMetadata(cookie: chrome.cookies.Cookie): CookieMetadata {
     expirationDate: cookie.expirationDate,
     hostOnly: cookie.hostOnly,
     category: classifyCookieName(cookie.name),
+    purpose: describeCookieName(cookie.name),
   }
 }
 

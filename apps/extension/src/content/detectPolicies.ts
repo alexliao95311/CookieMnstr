@@ -50,9 +50,18 @@ const KIND_RULES: KindRule[] = [
   },
   {
     kind: 'terms',
-    exactPhrases: ['terms', 'terms of service', 'terms & conditions', 'terms and conditions', 'terms of use'],
-    loosePhrases: [/terms/i],
-    urlPattern: /terms/i,
+    exactPhrases: [
+      'terms',
+      'terms of service',
+      'terms & conditions',
+      'terms and conditions',
+      'terms of use',
+      'conditions of use',
+      'user agreement',
+      'legal terms',
+    ],
+    loosePhrases: [/terms/i, /conditions of use/i, /user agreement/i],
+    urlPattern: /terms|conditions-?of-?use/i,
     exactWeight: 20,
     looseWeight: 10,
     urlWeight: 15,
@@ -82,8 +91,27 @@ function resolveHref(href: string): URL | null {
   }
 }
 
+/** Falls back to aria-label/title when the anchor has no visible text (e.g.
+ * an icon-only link) — otherwise those links are silently skipped. */
+function labelFor(anchor: HTMLAnchorElement): string {
+  const visibleText = anchor.textContent?.replace(/\s+/g, ' ').trim()
+  if (visibleText) return visibleText
+  const fallback = anchor.getAttribute('aria-label') ?? anchor.getAttribute('title') ?? ''
+  return fallback.replace(/\s+/g, ' ').trim()
+}
+
+/** Not every site uses a semantic <footer> tag — fall back to common
+ * class/id naming conventions for footer-like containers. */
+function isInFooter(anchor: HTMLAnchorElement): boolean {
+  return Boolean(
+    anchor.closest('footer') ||
+      anchor.closest('[class*="footer" i]') ||
+      anchor.closest('[id*="footer" i]'),
+  )
+}
+
 function scoreCandidatesForAnchor(anchor: HTMLAnchorElement): PolicyCandidate[] {
-  const text = (anchor.textContent ?? '').trim()
+  const text = labelFor(anchor)
   const hrefAttr = anchor.getAttribute('href')
   if (!hrefAttr || !text || isRejectedHref(hrefAttr)) return []
 
@@ -91,7 +119,7 @@ function scoreCandidatesForAnchor(anchor: HTMLAnchorElement): PolicyCandidate[] 
   if (!resolved) return []
 
   const sameOrigin = resolved.origin === window.location.origin
-  const inFooter = Boolean(anchor.closest('footer'))
+  const inFooter = isInFooter(anchor)
   const bonus = (sameOrigin ? SAME_ORIGIN_BONUS : 0) + (inFooter ? FOOTER_BONUS : 0)
   const bonusReasons = [
     ...(sameOrigin ? ['same-origin link'] : []),
@@ -165,7 +193,15 @@ export function discoverPolicies(root: ParentNode = document): DiscoveredPolicy 
   }
 
   root.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((anchor) => {
-    for (const candidate of scoreCandidatesForAnchor(anchor)) {
+    // One malformed anchor (e.g. an unusual href a browser API rejects)
+    // must never abort discovery for the rest of the page.
+    let candidates: PolicyCandidate[]
+    try {
+      candidates = scoreCandidatesForAnchor(anchor)
+    } catch {
+      return
+    }
+    for (const candidate of candidates) {
       const existing = byKind[candidate.kind].get(candidate.url)
       if (!existing || candidate.score > existing.score) {
         byKind[candidate.kind].set(candidate.url, candidate)

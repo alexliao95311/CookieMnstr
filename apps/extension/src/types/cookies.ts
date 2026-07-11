@@ -17,6 +17,7 @@ export interface CookieMetadata {
   expirationDate?: number
   hostOnly: boolean
   category: CookieCategory
+  purpose: string
 }
 
 export interface CookieCounts {
