@@ -118,3 +118,31 @@ domain matching, script-pattern matching, dedup, and DOM-surface detection via j
 **Limitations:** signature list (34 providers) is illustrative, not exhaustive — an unlisted
 tracker won't be flagged; script-pattern matching is regex-based and can miss obfuscated/
 minified loaders that don't call the expected global function by name.
+
+## Step 4: Fixed popup/side panel not auto-updating — DONE
+
+User report: "it says no report and I have to click rescan for it to show up... and once I move
+to a new website the rescan doesn't update either unless I restart the extension." Root causes:
+
+1. `Popup.tsx` never listened for the background's `SCAN_RESULT_UPDATED` broadcast — it fetched
+   once on mount and just sat there, so opening it before the automatic on-load scan finished
+   left it stuck on "No scan available yet" forever.
+2. `SidePanel.tsx` *did* have that listener, but it was registered inside a `useEffect(..., [])`
+   whose closure captured `domain` from the initial render (`null`) — `message.domain === domain`
+   was comparing against `null` forever, so the listener silently never matched and never fired.
+3. Neither component re-detected the active tab changing. The side panel in particular stays
+   open across navigation (unlike the popup, which fully remounts each time), so it kept showing
+   the previous site's report until manually rescanned or the extension was reloaded.
+
+Fix: extracted the shared logic into `lib/useActiveScan.ts`, used by both `Popup.tsx` and
+`SidePanel.tsx`. It listens to `chrome.tabs.onActivated`/`onUpdated` to re-derive the active
+tab's domain (fixing #3), re-subscribes the `SCAN_RESULT_UPDATED` listener every time `domain`
+changes so it never closes over a stale value (fixing #2), and — if `GET_SCAN_RESULT` comes back
+empty — automatically falls back to `REQUEST_RESCAN` instead of leaving the UI dead-ended
+(fixing #1, including the very first open on a page that's still mid-scan).
+
+**Verified:** `tsc -b` clean, `vitest run` 31/31 still passing, `npm run build` unchanged output.
+
+**Limitations:** `chrome.tabs.onUpdated` fires for every tab, not just the active one, so
+`useActiveScan` re-queries the active tab on each event; harmless but slightly redundant with
+many background tabs open.
