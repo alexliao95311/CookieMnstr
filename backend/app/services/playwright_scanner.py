@@ -6,6 +6,7 @@ from app.services.automated_scanner import (  # noqa: F401
     ScanConfiguration,
     ScanTimeoutError,
     run_automated_scan,
+    run_public_website_scan,
     run_standardized_scan,
 )
 

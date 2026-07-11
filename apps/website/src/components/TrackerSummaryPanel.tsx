@@ -7,11 +7,11 @@ export function TrackerSummaryPanel({ trackers }: { trackers: TrackerSummary[] }
   }
 
   return (
-    <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200 bg-white">
+    <ul className="divide-y divide-steel/20 rounded-xl border border-steel/30 bg-card">
       {trackers.map((tracker) => (
         <li key={tracker.id} className="flex items-center justify-between px-4 py-3 text-sm">
-          <span className="font-medium text-neutral-900">{tracker.name}</span>
-          <span className="capitalize text-neutral-500">{tracker.category}</span>
+          <span className="font-medium text-imperial">{tracker.name}</span>
+          <span className="capitalize text-ink/60">{tracker.category}</span>
         </li>
       ))}
     </ul>

@@ -1,62 +1,51 @@
+import { PageHeader } from '../components/PageHeader'
+
+const SCORE_CATEGORIES = [
+  { name: 'Trackers', weight: '30 pts', detail: 'Ads, analytics, session recording' },
+  { name: 'Cookies', weight: '25 pts', detail: 'Third-party, long-lived, missing flags' },
+  { name: 'Consent Banner', weight: '20 pts', detail: 'Missing banner, hidden reject, preselection' },
+  { name: 'Transparency', weight: '15 pts', detail: 'Privacy policy discoverability' },
+  { name: 'Policy Match', weight: 'Variable', detail: 'Behavior vs. policy gaps' },
+]
+
 export function MethodologyPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 text-neutral-700 sm:px-6">
-      <h1 className="text-3xl font-semibold text-neutral-900">Methodology</h1>
-      <p className="mt-4">
-        CookieMnstr compares three layers for every scanned website: what it stores (cookies), what tracking
-        technologies it loads, and what its privacy policy says. Findings use neutral language such as
-        “possible disclosure gap” or “not clearly identified.” They are not legal conclusions.
-      </p>
+    <div className="w-full px-6 py-12 sm:px-10 lg:px-14">
+      <PageHeader
+        title="How It Works"
+        description="Scores start at 100. Each finding deducts points with evidence attached. Not legal advice."
+      />
 
-      <section className="mt-8">
-        <h2 className="text-xl font-semibold text-neutral-900">Scoring categories</h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5">
-          <li><strong>Trackers (30 points):</strong> Advertising, analytics, and session-recording technologies detected on the page.</li>
-          <li><strong>Cookie practices (25 points):</strong> Advertising cookies, long-lived persistence, and missing Secure flags.</li>
-          <li><strong>Consent banner (20 points):</strong> Missing banner, hidden reject paths, preselected categories, and visual prominence issues.</li>
-          <li><strong>Transparency (15 points):</strong> Whether a credible privacy policy link could be discovered.</li>
-          <li><strong>Policy comparison (variable):</strong> Deterministic behavior-versus-policy warnings after structured policy analysis.</li>
-        </ul>
-      </section>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-lg border border-border bg-card p-5">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Scoring</h2>
+        <dl className="mt-4 divide-y divide-border">
+          {SCORE_CATEGORIES.map((item) => (
+            <div key={item.name} className="flex items-baseline justify-between gap-4 py-3 first:pt-0 last:pb-0">
+              <div>
+                <dt className="text-sm font-medium text-imperial">{item.name}</dt>
+                <dd className="text-sm text-muted">{item.detail}</dd>
+              </div>
+              <dd className="shrink-0 text-sm font-medium text-muted">{item.weight}</dd>
+            </div>
+          ))}
+        </dl>
+        </section>
 
-      <section className="mt-8">
-        <h2 className="text-xl font-semibold text-neutral-900">Every deduction includes</h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5">
-          <li>A rule ID for traceability</li>
-          <li>Points deducted from a starting score of 100</li>
-          <li>A plain-language title and explanation</li>
-          <li>Observed and/or policy evidence when available</li>
-          <li>A confidence level (low, medium, or high)</li>
-        </ul>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="text-xl font-semibold text-neutral-900">How data is collected</h2>
-        <p className="mt-3">
-          Scans are contributed voluntarily through the Chrome extension. The extension inspects cookies,
-          tracker requests, consent-banner UI, and policy links locally. Cookie values, credentials, and
-          browsing history are stripped before any optional upload. Policy text is fetched server-side only
-          from submitted policy URLs and analyzed separately from cookie data.
-        </p>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="text-xl font-semibold text-neutral-900">Privacy protections</h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5">
+        <section className="rounded-lg border border-border bg-card p-5">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Data & Privacy</h2>
+        <ul className="mt-3 space-y-2 text-sm text-muted">
+          <li>Scans run in your browser or via our automated scanner.</li>
+          <li>Cookie values and credentials are never uploaded.</li>
           <li>Extension uploads are opt-in and off by default.</li>
-          <li>The API rejects payloads containing cookie values, tokens, or credentials.</li>
-          <li>Policy analysis logs token usage but never logs full policy text in application logs.</li>
-          <li>Demonstration records on this site are clearly labeled.</li>
+          <li>Demo data is clearly labeled on this site.</li>
         </ul>
-      </section>
+        </section>
+      </div>
 
-      <section className="mt-8">
-        <h2 className="text-xl font-semibold text-neutral-900">Limitations</h2>
-        <p className="mt-3">
-          CookieMnstr does not determine legal compliance, replace privacy counsel, confirm every byte
-          transmitted, or guarantee that a policy is accurate. Behavior can vary by region, login state,
-          consent choice, and time of scan. Rankings only reflect websites with submitted scans — empty
-          categories are not fabricated.
+      <section className="mt-4 rounded-lg border border-border bg-surface/50 p-5">
+        <p className="text-sm text-muted">
+          Results vary by region, login state, and consent choices. Rankings only include sites with real scans.
         </p>
       </section>
     </div>

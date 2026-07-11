@@ -11,27 +11,27 @@ function formatEvidence(evidence: ScoreBreakdownData['deductions'][number]['evid
 
 export function ScoreBreakdown({ breakdown }: { breakdown: ScoreBreakdownData }) {
   return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-4">
-      <div className="flex items-center justify-between text-sm text-neutral-500">
-        <span>Starting score</span>
+    <div className="rounded-xl border border-steel/30 bg-card p-4">
+      <div className="flex items-center justify-between text-sm text-ink/60">
+        <span>Starting Score</span>
         <span>{breakdown.startingScore}</span>
       </div>
       <ul className="mt-3 flex flex-col gap-3">
         {breakdown.deductions.map((deduction) => (
-          <li key={deduction.ruleId} className="flex items-start justify-between gap-4 border-t border-neutral-100 pt-3 text-sm">
+          <li key={deduction.ruleId} className="flex items-start justify-between gap-4 border-t border-steel/15 pt-3 text-sm">
             <div>
-              <p className="font-medium text-neutral-900">{deduction.title}</p>
-              <p className="text-neutral-700">{deduction.description}</p>
+              <p className="font-medium text-imperial">{deduction.title}</p>
+              <p className="text-ink/80">{deduction.description}</p>
               {formatEvidence(deduction.evidence) && (
-                <p className="mt-1 text-xs text-neutral-500">{formatEvidence(deduction.evidence)}</p>
+                <p className="mt-1 text-xs text-ink/55">{formatEvidence(deduction.evidence)}</p>
               )}
             </div>
-            <span className="whitespace-nowrap font-medium text-red-600">-{deduction.pointsDeducted}</span>
+            <span className="whitespace-nowrap font-medium text-rust">-{deduction.pointsDeducted}</span>
           </li>
         ))}
       </ul>
-      <div className="mt-4 flex items-center justify-between border-t border-neutral-200 pt-4 text-base font-semibold">
-        <span>Final score</span>
+      <div className="mt-4 flex items-center justify-between border-t border-steel/30 pt-4 text-base font-semibold text-imperial">
+        <span>Final Score</span>
         <span>{breakdown.finalScore}</span>
       </div>
     </div>

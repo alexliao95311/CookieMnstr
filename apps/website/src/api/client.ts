@@ -4,10 +4,28 @@ import type { PolicyHistoryResponse, ScoreHistoryPoint } from '../types/history'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5433'
 
-async function getJSON<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`)
+export class ApiError extends Error {
+  status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+async function getJSON<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, init)
   if (!response.ok) {
-    throw new Error(`Request to ${path} failed with status ${response.status}`)
+    const text = await response.text()
+    let detail = `Request to ${path} failed with status ${response.status}`
+    try {
+      const body = JSON.parse(text) as { detail?: string }
+      if (body.detail) detail = body.detail
+    } catch {
+      if (text) detail = text
+    }
+    throw new ApiError(detail, response.status)
   }
   return response.json() as Promise<T>
 }
@@ -23,6 +41,23 @@ export function fetchRankings(category?: string): Promise<RankingsResponse> {
 
 export function fetchWebsiteProfile(domain: string): Promise<WebsiteProfile> {
   return getJSON<WebsiteProfile>(`/api/websites/${encodeURIComponent(domain)}`)
+}
+
+export function scanWebsiteLive(domain: string): Promise<WebsiteProfile> {
+  return getJSON<WebsiteProfile>(`/api/websites/${encodeURIComponent(domain)}/scan`, {
+    method: 'POST',
+  })
+}
+
+export async function fetchWebsiteProfileOrScan(domain: string): Promise<WebsiteProfile> {
+  try {
+    return await fetchWebsiteProfile(domain)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return scanWebsiteLive(domain)
+    }
+    throw error
+  }
 }
 
 export function fetchScoreHistory(domain: string): Promise<ScoreHistoryPoint[]> {

@@ -37,6 +37,13 @@ from app.services.profile_builder import (
 from app.services.policy_change_comparator import compare_structured_policies, has_meaningful_changes
 from app.services.ranking import build_rankings, is_rankable
 from app.services.score_history import score_history_from_repository
+from app.services.automated_scan_ingest import persist_automated_scan
+from app.services.automated_scanner import (
+    BrowserUnavailableError,
+    DomainNotAllowedError,
+    ScanTimeoutError,
+    run_public_website_scan,
+)
 from app.utils.domain import InvalidDomainError, validate_domain
 
 router = APIRouter()
@@ -235,6 +242,36 @@ def get_website_profile(domain: str, db: Session = Depends(get_db)) -> WebsitePr
         raise HTTPException(status_code=404, detail=f"No website found for domain {normalized_domain}")
 
     scan = latest_scan(db, website.id)
+    policy = latest_policy_version(db, website.id)
+    return _to_profile(website, scan, policy, db)
+
+
+@router.post("/api/websites/{domain}/scan", response_model=WebsiteProfile)
+async def scan_website_live(domain: str, db: Session = Depends(get_db)) -> WebsiteProfile:
+    """Run a live automated scan of a public website and return the resulting profile."""
+    try:
+        normalized_domain = validate_domain(domain)
+    except InvalidDomainError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    try:
+        result = await run_public_website_scan(normalized_domain)
+    except BrowserUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except DomainNotAllowedError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ScanTimeoutError as exc:
+        raise HTTPException(status_code=504, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Live scan of https://{normalized_domain} failed: {exc}",
+        ) from exc
+
+    scan = persist_automated_scan(db, result)
+    website = get_by_domain(db, normalized_domain)
+    if not website:
+        raise HTTPException(status_code=500, detail="Scan completed but website record was not found")
     policy = latest_policy_version(db, website.id)
     return _to_profile(website, scan, policy, db)
 

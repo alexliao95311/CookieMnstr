@@ -16,7 +16,7 @@ describe('GradeBadge', () => {
 describe('DemoBadge', () => {
   it('labels demonstration data', () => {
     render(<DemoBadge />)
-    expect(screen.getByText('Demonstration data')).toBeTruthy()
+    expect(screen.getByText('Demo')).toBeTruthy()
   })
 })
 
