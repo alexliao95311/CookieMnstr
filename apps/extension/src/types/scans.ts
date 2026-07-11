@@ -2,15 +2,35 @@ import type { CookieScanResult } from './cookies'
 import type { DetectedTracker } from './trackers'
 import type { DiscoveredPolicy } from './policies'
 
-export interface ConsentBannerSignal {
-  id: string
-  description: string
+export type ConsentBannerActionType = 'accept_all' | 'reject_all' | 'manage_preferences' | 'close' | 'save_choices'
+
+export interface ConsentBannerAction {
+  type: ConsentBannerActionType
+  label: string
+}
+
+export type ConsentWarningType =
+  | 'no_visible_reject'
+  | 'reject_requires_more_steps'
+  | 'accept_visually_prominent'
+  | 'preselected_nonessential'
+  | 'blocks_page_access'
+  | 'manipulative_wording'
+
+/** Observational only — describes what was detected on the page, never a
+ * legal conclusion about compliance. */
+export interface ConsentBannerWarning {
+  type: ConsentWarningType
   severity: 'low' | 'medium' | 'high'
+  explanation: string
+  evidence: string
+  confidence: 'low' | 'medium' | 'high'
 }
 
 export interface ConsentBannerFinding {
   detected: boolean
-  signals: ConsentBannerSignal[]
+  actions: ConsentBannerAction[]
+  warnings: ConsentBannerWarning[]
 }
 
 export interface ScoreDeduction {

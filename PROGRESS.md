@@ -74,3 +74,162 @@ npm run build   # tsc -b + 3 vite builds -> dist/
 **Limitations:** category rules are name-pattern based, so an unfamiliar cookie name falls back
 to `unknown` rather than being guessed; `permission_denied` is largely defensive since `cookies`
 is a manifest-declared (not runtime-requested) permission and is granted at install time.
+
+## Step 3: Automatic scan indicator + tracker detection — DONE
+
+**Automatic scan indicator:** the content script already scans every page on load — that part
+was already automatic. "Pops up" as literally an auto-opened popup/side panel is not something
+Chrome allows: `chrome.action.openPopup()` / `chrome.sidePanel.open()` both require a user
+gesture, so a background listener firing on page load cannot open either one (this is a
+platform anti-annoyance restriction, not a missing feature). The closest fully-automatic,
+gesture-free equivalent — and what real extensions like this use — is a toolbar badge:
+`background/serviceWorker.ts` now sets the badge text to the letter grade and colors it
+per-grade (`updateBadgeForTab`) the instant a scan finishes for the tab that produced it, so
+the result is visible at a glance without any click.
+
+**Tracker detection**, rebuilt around a real signature database and multiple detection surfaces:
+
+- `types/trackers.ts`: 6 categories (`analytics`, `advertising`, `session_recording`,
+  `customer_support`, `social`, `tag_management`), `TrackerSignature` (id, provider, category,
+  domainPatterns, optional scriptPatterns, riskLevel, description), `DetectedTracker` (id,
+  provider, category, riskLevel, matchedUrl, detectionMethod, detectedAt).
+- `data/trackerSignatures.ts`: 34 signatures across all 6 categories (Google Analytics, Mixpanel,
+  Amplitude, Adobe Analytics, Matomo, Heap, Snowplow; Meta/TikTok/Google/Microsoft/LinkedIn/X/
+  Pinterest ads; Hotjar/FullStory/Clarity/Mouseflow/Lucky Orange/Smartlook; Intercom/Zendesk/
+  Drift/Crisp/Tawk.to; Facebook/X/LinkedIn/Pinterest/Instagram widgets; GTM/Adobe Launch/
+  Tealium/Segment) plus `matchTrackerSignatureByDomain` and `matchTrackerSignatureByScript`.
+- `content/detectTrackers.ts`: scans `script[src]`, `iframe[src]`, `img[src]` (image beacons),
+  and `link[rel~=preload/prefetch/dns-prefetch/preconnect][href]`, plus inline `<script>` text
+  content against `scriptPatterns` (catches `fbq(...)`, `dataLayer.push(...)`, etc. even with no
+  external request). A `MutationObserver` re-scans newly inserted nodes of both kinds. Findings
+  are deduplicated by tracker id via an exported, independently-tested `dedupeTrackers`.
+- `components/TrackerList.tsx` / `SidePanel.tsx` Trackers tab: each row says "detected on page"
+  with the detection method and a risk-level badge — never a claim about data actually sent.
+  Added the required summary row (total / analytics / advertising / session-recording /
+  high-risk counts).
+- `lib/scoring.ts`: updated for the renamed `provider` field (was `name`).
+
+**Verified:** `tsc -b` clean, `vitest run` 31/31 passing (13 new: signature-database shape,
+domain matching, script-pattern matching, dedup, and DOM-surface detection via jsdom), full
+`npm run build` still produces the same 4 MV3 bundles.
+
+**Commands:** same as Step 2 (`npm run test`, `npx tsc -b`, `npm run build`).
+
+**Limitations:** signature list (34 providers) is illustrative, not exhaustive — an unlisted
+tracker won't be flagged; script-pattern matching is regex-based and can miss obfuscated/
+minified loaders that don't call the expected global function by name.
+
+## Step 4: Fixed popup/side panel not auto-updating — DONE
+
+User report: "it says no report and I have to click rescan for it to show up... and once I move
+to a new website the rescan doesn't update either unless I restart the extension." Root causes:
+
+1. `Popup.tsx` never listened for the background's `SCAN_RESULT_UPDATED` broadcast — it fetched
+   once on mount and just sat there, so opening it before the automatic on-load scan finished
+   left it stuck on "No scan available yet" forever.
+2. `SidePanel.tsx` *did* have that listener, but it was registered inside a `useEffect(..., [])`
+   whose closure captured `domain` from the initial render (`null`) — `message.domain === domain`
+   was comparing against `null` forever, so the listener silently never matched and never fired.
+3. Neither component re-detected the active tab changing. The side panel in particular stays
+   open across navigation (unlike the popup, which fully remounts each time), so it kept showing
+   the previous site's report until manually rescanned or the extension was reloaded.
+
+Fix: extracted the shared logic into `lib/useActiveScan.ts`, used by both `Popup.tsx` and
+`SidePanel.tsx`. It listens to `chrome.tabs.onActivated`/`onUpdated` to re-derive the active
+tab's domain (fixing #3), re-subscribes the `SCAN_RESULT_UPDATED` listener every time `domain`
+changes so it never closes over a stale value (fixing #2), and — if `GET_SCAN_RESULT` comes back
+empty — automatically falls back to `REQUEST_RESCAN` instead of leaving the UI dead-ended
+(fixing #1, including the very first open on a page that's still mid-scan).
+
+**Verified:** `tsc -b` clean, `vitest run` 31/31 still passing, `npm run build` unchanged output.
+
+**Limitations:** `chrome.tabs.onUpdated` fires for every tab, not just the active one, so
+`useActiveScan` re-queries the active tab on each event; harmless but slightly redundant with
+many background tabs open.
+
+## Step 5: Policy/terms/cookie-policy link discovery — DONE
+
+Reworked policy detection around 4 output groups instead of one flat "best link":
+
+- `types/policies.ts`: `PolicyLinkKind` narrowed to `privacy_policy | terms | cookie_policy |
+  privacy_choices` (the 4 groups the spec asks for); `PolicyCandidate` gained a `reason: string`
+  field (human-readable detection reason) alongside url/text/kind/score/sameOrigin/inFooter;
+  `DiscoveredPolicy` is now `{ privacyPolicy, terms, cookiePolicy, privacyChoices }`, each a
+  `PolicyGroup` (`{ best, candidates }`).
+- `content/detectPolicies.ts`: per-kind rule table (exact-phrase / loose-phrase / URL-pattern
+  weights) covering all 11 requested phrases (Privacy, Privacy Policy, Terms, Terms of Service,
+  Cookie Policy, Legal, Data Policy, Your Privacy Choices, Do Not Sell, CCPA, GDPR). Terms-only
+  matches use a deliberately lower weight tier than privacy/cookie/choices, per spec. Same-origin
+  and footer bonuses apply universally. `javascript:`/`mailto:`/`tel:`/bare `#` hrefs are
+  rejected before scoring. A bare "Legal" link is a weak fallback that only fires when no
+  stronger rule matched that anchor. Added `observePolicyLinks` (MutationObserver) so links
+  inserted after initial load are picked up — wired into `contentScript.ts` alongside the
+  existing tracker observer.
+- `lib/scoring.ts`: `scoreTransparency` now reads `policy.privacyPolicy.best` instead of the old
+  flat `policy.best`.
+- `sidepanel/SidePanel.tsx`: Policy tab now renders all 4 groups, each showing URL, link text,
+  confidence score, and detection reason, with **Copy URL** (clipboard) and **Open policy**
+  (new tab) buttons; a group with nothing found says so explicitly instead of being blank.
+- Fetching/analyzing the policy content itself was intentionally left alone — this pass only
+  discovers and ranks candidate links.
+
+**Verified:** `tsc -b` clean, `vitest run` 44/44 passing (13 new: exact/loose/URL scoring,
+relative-URL resolution, multi-kind grouping, same-origin/footer bonus ordering, external-domain
+links still being found (just lower-scored), terms-vs-privacy weight ordering, javascript:/#
+rejection, no-policy-found, CCPA/GDPR/Do-Not-Sell phrasing, reason-string content, and the
+dynamic-link `MutationObserver` firing/not-firing correctly), full `npm run build` unchanged.
+
+**Limitations:** phrase/URL matching is still pattern-based, not a real NLP understanding of the
+page — a policy link with unusual wording and no recognizable URL segment won't be found;
+"Legal" as a fallback signal is intentionally weak and can be wrong (e.g. a page whose only
+"Legal" link is a trademark notice, not a privacy policy).
+
+## Step 6: Consent-banner analyzer — DONE
+
+Observational only, never a legal-compliance claim — every warning is phrased as "detected on
+page," and no button is ever auto-clicked.
+
+- `types/scans.ts`: replaced the old flat `ConsentBannerSignal` with `ConsentBannerAction`
+  (type + label — accept_all/reject_all/manage_preferences/close/save_choices) and
+  `ConsentBannerWarning` (type, severity, explanation, evidence, confidence — all 5 required
+  fields, evidence and confidence now genuinely independent instead of description doing double
+  duty). `ConsentBannerFinding` is now `{ detected, actions, warnings }`.
+- `content/detectConsentBanner.ts`: banner candidates are now scored (known CMP id/class
+  patterns like OneTrust/Cookiebot/Didomi/Osano, `role="dialog"`/`alertdialog`, fixed/sticky
+  positioning, and text keywords each contribute), not just "first div whose text matches" —
+  picks the highest-scoring visible element. Actions now include Close and Save choices, not
+  just Accept/Reject/Manage. Added `manipulative_wording` detection (implied-consent-by-browsing
+  phrasing, uncheck-to-opt-out double negatives, "clicking anywhere counts as accept").
+  `no_visible_reject`/`reject_requires_more_steps` now check actual visibility of the reject
+  button (walking the ancestor chain for computed style), not just its presence in the DOM — a
+  reject button hidden inside a collapsed preferences panel now correctly still triggers the
+  warning.
+- **Bug found while writing tests, fixed:** the visibility check used
+  `Number(style.opacity) === 0` to detect fully-transparent elements. `Number('') === 0` is
+  `true` in JS, and jsdom (unlike real Chrome) computes unset opacity as `''`, not `'1'` — so
+  every element with no explicit opacity registered as invisible. Real Chrome doesn't hit this
+  (it always returns `'1'`), but it made the analyzer untestable and was a latent correctness
+  bug for any hypothetical CSS setup relying on opacity inheritance. Fixed to only treat opacity
+  as 0 when it's actually a parseable numeric string, not empty.
+- `lib/scoring.ts`: `scoreConsentBanner` now reads `finding.warnings` directly (each warning
+  already carries its own severity/evidence/confidence — no more re-deriving confidence from
+  severity).
+- `sidepanel/SidePanel.tsx`: Warnings tab now shows a dedicated consent-banner section (detected
+  actions as chips, then each warning with its own severity/evidence/confidence) above the
+  existing aggregate score-deduction list.
+- Added `apps/extension/dev/fixtures/consent-banners.html` — a standalone page (no build step)
+  with a toggle between a balanced banner (equal Accept/Reject, no preselection, plain wording)
+  and an intentionally manipulative one (prominent Accept, Reject buried behind a collapsed
+  "manage preferences" panel, preselected marketing checkbox, implied-consent-by-browsing
+  wording, near-fullscreen overlay), plus an unrelated button outside both banners to visually
+  confirm it's ignored.
+
+**Verified:** `tsc -b` clean, `vitest run` 57/57 passing (13 new: dialog-role detection,
+known-selector detection, no_visible_reject, reject-hidden-behind-collapsed-panel, accept
+visually prominent, preselected checkboxes, blocks_page_access, both manipulative-wording
+patterns, ignoring buttons outside the banner, and a check that no button is ever clicked), full
+`npm run build` unchanged.
+
+**Limitations:** manipulative-wording detection is a small curated pattern list, not real
+language understanding — unusual phrasing that isn't in the list won't be flagged, and the tool
+never asserts a page *is* non-compliant, only that a pattern was observed.

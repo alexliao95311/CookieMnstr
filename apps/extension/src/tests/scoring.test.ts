@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { computeScore, gradeForScore } from '../lib/scoring'
 import type { CookieCounts } from '../types/cookies'
+import type { DiscoveredPolicy, PolicyCandidate } from '../types/policies'
 
 const emptyCookieCounts: CookieCounts = {
   total: 0,
@@ -11,6 +12,28 @@ const emptyCookieCounts: CookieCounts = {
   secureCount: 0,
   httpOnlyCount: 0,
   byCategory: { essential: 0, preferences: 0, analytics: 0, advertising: 0, unknown: 0 },
+}
+
+const emptyPolicyGroup = { best: null, candidates: [] }
+const noPolicy: DiscoveredPolicy = {
+  privacyPolicy: emptyPolicyGroup,
+  terms: emptyPolicyGroup,
+  cookiePolicy: emptyPolicyGroup,
+  privacyChoices: emptyPolicyGroup,
+}
+
+function policyWithPrivacyCandidate(overrides: Partial<PolicyCandidate> = {}): DiscoveredPolicy {
+  const candidate: PolicyCandidate = {
+    url: 'https://example.com/privacy',
+    text: 'Privacy Policy',
+    kind: 'privacy_policy',
+    score: 90,
+    sameOrigin: true,
+    inFooter: true,
+    reason: 'exact link text match for "Privacy Policy"',
+    ...overrides,
+  }
+  return { ...noPolicy, privacyPolicy: { best: candidate, candidates: [candidate] } }
 }
 
 describe('gradeForScore', () => {
@@ -28,11 +51,8 @@ describe('computeScore', () => {
     const result = computeScore({
       trackers: [],
       cookieCounts: emptyCookieCounts,
-      consentBanner: { detected: true, signals: [] },
-      policy: {
-        best: { url: 'https://example.com/privacy', text: 'Privacy Policy', kind: 'privacy_policy', score: 90, sameOrigin: true, inFooter: true },
-        candidates: [],
-      },
+      consentBanner: { detected: true, actions: [], warnings: [] },
+      policy: policyWithPrivacyCandidate(),
     })
     expect(result.finalScore).toBe(100)
     expect(result.grade).toBe('A')
@@ -42,7 +62,15 @@ describe('computeScore', () => {
   it('deducts points for advertising trackers and long-lived cookies', () => {
     const result = computeScore({
       trackers: [
-        { id: 'meta-pixel', name: 'Meta Pixel', category: 'advertising', matchedUrl: 'https://connect.facebook.net/x.js', element: 'script' },
+        {
+          id: 'meta-pixel',
+          provider: 'Meta Pixel',
+          category: 'advertising',
+          riskLevel: 'high',
+          matchedUrl: 'https://connect.facebook.net/x.js',
+          detectionMethod: 'script_src',
+          detectedAt: '2026-07-10T00:00:00.000Z',
+        },
       ],
       cookieCounts: {
         ...emptyCookieCounts,
@@ -52,8 +80,8 @@ describe('computeScore', () => {
         overOneYearCount: 2,
         byCategory: { ...emptyCookieCounts.byCategory, advertising: 2 },
       },
-      consentBanner: { detected: false, signals: [] },
-      policy: { best: null, candidates: [] },
+      consentBanner: { detected: false, actions: [], warnings: [] },
+      policy: noPolicy,
     })
     expect(result.finalScore).toBeLessThan(100)
     expect(result.deductions.some((d) => d.ruleId === 'TRACKER_ADVERTISING')).toBe(true)
@@ -66,8 +94,8 @@ describe('computeScore', () => {
     const result = computeScore({
       trackers: [],
       cookieCounts: { ...emptyCookieCounts, total: 3, sessionCount: 3, secureCount: 1 },
-      consentBanner: { detected: true, signals: [] },
-      policy: { best: { url: 'https://example.com/privacy', text: 'Privacy', kind: 'privacy_policy', score: 90, sameOrigin: true, inFooter: true }, candidates: [] },
+      consentBanner: { detected: true, actions: [], warnings: [] },
+      policy: policyWithPrivacyCandidate({ text: 'Privacy' }),
     })
     const insecureDeduction = result.deductions.find((d) => d.ruleId === 'COOKIE_INSECURE')
     expect(insecureDeduction).toBeDefined()
@@ -77,16 +105,18 @@ describe('computeScore', () => {
   it('never deducts more than a category cap', () => {
     const manyTrackers = Array.from({ length: 20 }, (_, i) => ({
       id: `tracker-${i}`,
-      name: `Tracker ${i}`,
+      provider: `Tracker ${i}`,
       category: 'session_recording' as const,
+      riskLevel: 'high' as const,
       matchedUrl: `https://tracker${i}.example.com/x.js`,
-      element: 'script' as const,
+      detectionMethod: 'script_src' as const,
+      detectedAt: '2026-07-10T00:00:00.000Z',
     }))
     const result = computeScore({
       trackers: manyTrackers,
       cookieCounts: emptyCookieCounts,
-      consentBanner: { detected: true, signals: [] },
-      policy: { best: { url: 'https://example.com/privacy', text: 'Privacy', kind: 'privacy_policy', score: 90, sameOrigin: true, inFooter: true }, candidates: [] },
+      consentBanner: { detected: true, actions: [], warnings: [] },
+      policy: policyWithPrivacyCandidate({ text: 'Privacy' }),
     })
     const trackerDeductions = result.deductions
       .filter((d) => d.ruleId.startsWith('TRACKER_'))

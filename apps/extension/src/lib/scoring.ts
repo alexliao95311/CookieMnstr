@@ -27,7 +27,7 @@ export function scoreTrackers(trackers: DetectedTracker[]): ScoreDeduction[] {
       ruleId: 'TRACKER_ADVERTISING',
       points,
       explanation: `${advertising.length} advertising tracker(s) detected`,
-      evidence: advertising.map((t) => t.name).join(', '),
+      evidence: advertising.map((t) => t.provider).join(', '),
       confidence: 'high',
     })
   }
@@ -40,7 +40,7 @@ export function scoreTrackers(trackers: DetectedTracker[]): ScoreDeduction[] {
       ruleId: 'TRACKER_SESSION_RECORDING',
       points,
       explanation: `${sessionRecording.length} session-recording tracker(s) detected`,
-      evidence: sessionRecording.map((t) => t.name).join(', '),
+      evidence: sessionRecording.map((t) => t.provider).join(', '),
       confidence: 'high',
     })
   }
@@ -53,7 +53,7 @@ export function scoreTrackers(trackers: DetectedTracker[]): ScoreDeduction[] {
       ruleId: 'TRACKER_ANALYTICS',
       points,
       explanation: `${analytics.length} analytics tracker(s) detected`,
-      evidence: analytics.map((t) => t.name).join(', '),
+      evidence: analytics.map((t) => t.provider).join(', '),
       confidence: 'medium',
     })
   }
@@ -120,26 +120,27 @@ export function scoreConsentBanner(finding: ConsentBannerFinding): ScoreDeductio
 
   const deductions: ScoreDeduction[] = []
   let used = 0
-  for (const signal of finding.signals) {
+  for (const warning of finding.warnings) {
     const points = capDeduction(
-      signal.severity === 'high' ? 8 : signal.severity === 'medium' ? 5 : 2,
+      warning.severity === 'high' ? 8 : warning.severity === 'medium' ? 5 : 2,
       CATEGORY_CAPS.consentBanner,
       used,
     )
     used += points
     deductions.push({
-      ruleId: `CONSENT_BANNER_${signal.id.toUpperCase()}`,
+      ruleId: `CONSENT_BANNER_${warning.type.toUpperCase()}`,
       points,
-      explanation: signal.description,
-      evidence: signal.description,
-      confidence: signal.severity === 'high' ? 'high' : 'medium',
+      explanation: warning.explanation,
+      evidence: warning.evidence,
+      confidence: warning.confidence,
     })
   }
   return deductions
 }
 
 export function scoreTransparency(policy: DiscoveredPolicy): ScoreDeduction[] {
-  if (!policy.best) {
+  const best = policy.privacyPolicy.best
+  if (!best) {
     return [
       {
         ruleId: 'TRANSPARENCY_NO_POLICY',
@@ -150,13 +151,13 @@ export function scoreTransparency(policy: DiscoveredPolicy): ScoreDeduction[] {
       },
     ]
   }
-  if (policy.best.score < 40) {
+  if (best.score < 40) {
     return [
       {
         ruleId: 'TRANSPARENCY_WEAK_POLICY_LINK',
         points: capDeduction(6, CATEGORY_CAPS.transparency, 0),
         explanation: 'The discovered policy link had a low confidence score',
-        evidence: `Best candidate: ${policy.best.url} (score ${policy.best.score})`,
+        evidence: `Best candidate: ${best.url} (score ${best.score})`,
         confidence: 'low',
       },
     ]
