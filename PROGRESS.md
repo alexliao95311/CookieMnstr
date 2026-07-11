@@ -233,3 +233,45 @@ patterns, ignoring buttons outside the banner, and a check that no button is eve
 **Limitations:** manipulative-wording detection is a small curated pattern list, not real
 language understanding — unusual phrasing that isn't in the list won't be flagged, and the tool
 never asserts a page *is* non-compliant, only that a pattern was observed.
+
+## Step 7: Fixed inconsistent policy-link detection — DONE
+
+User report: policy detection "worked before" but now often says nothing was found even when a
+privacy/terms link clearly exists at the bottom of the page, except it seemed to reliably work
+on Apple's site. Rather than guess, wrote a throwaway test sweeping ~12 realistic footer HTML
+patterns through `discoverPolicies` — most passed, but two concrete, common real-world patterns
+failed:
+
+1. **Icon-only links.** `<a href="/privacy" aria-label="Privacy Policy"><svg/></a>` has empty
+   `textContent`, so the old code's `if (!text) return []` silently skipped it — no fallback to
+   `aria-label`/`title`. Apple's footer happens to use plain text links, which is likely why it
+   "worked" while sites using icon+aria-label patterns didn't.
+2. **Wording outside the literal word "terms".** Amazon-style "Conditions of Use" (and "User
+   Agreement", "Legal Terms") never matched the `terms` rule, which only looked for the
+   substring "terms".
+
+Fixed both (`content/detectPolicies.ts`): `labelFor(anchor)` now falls back to `aria-label` then
+`title` when there's no visible text, with whitespace collapsed consistently either way; the
+`terms` rule's exact/loose phrases and URL pattern were widened to cover the additional wording.
+Also widened footer detection to match `[class*="footer" i]`/`[id*="footer" i]` containers, not
+just the semantic `<footer>` tag (many sites don't use it), and wrapped the per-anchor scoring
+in `discoverPolicies` in a try/catch so one malformed anchor can't silently abort discovery for
+the rest of the page.
+
+**Also found and fixed a related, more severe bug while investigating:** in
+`content/contentScript.ts`, `sendScanResult()` called the tracker/policy/consent-banner
+detectors inline with no isolation — if *any one* threw on some page's unusual DOM, the whole
+`CONTENT_SCAN_RESULT` message never got built or sent, meaning **all three** would appear empty
+for that page, not just the one that failed. This is a strong candidate for the "inconsistent
+across sites" experience, since different real-world pages exercise wildly different DOM edge
+cases. Added a `safely(label, fallback, fn)` wrapper so each detector now fails independently
+(logged to the page's console, not swallowed silently) instead of taking the other two down
+with it.
+
+**Verified:** `tsc -b` clean, `vitest run` 62/62 passing (4 new regression tests: aria-label
+fallback, title-attribute fallback, "Conditions of Use" wording, and non-`<footer>` container
+detection), full `npm run build` unchanged.
+
+**Limitations:** this closes the two concrete gaps found, plus the isolation bug — it's not a
+guarantee every possible real-world markup pattern is covered, since policy detection is still
+pattern-based rather than a real understanding of page content.
