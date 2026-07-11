@@ -89,19 +89,6 @@ export function scoreCookies(counts: CookieCounts): ScoreDeduction[] {
     })
   }
 
-  const insecureCount = counts.total - counts.secureCount
-  if (insecureCount > 0) {
-    const points = capDeduction(insecureCount * 2, CATEGORY_CAPS.cookies, used)
-    used += points
-    deductions.push({
-      ruleId: 'COOKIE_INSECURE',
-      points,
-      explanation: `${insecureCount} cookie(s) missing the Secure flag`,
-      evidence: `${insecureCount} cookies without Secure`,
-      confidence: 'medium',
-    })
-  }
-
   return deductions
 }
 

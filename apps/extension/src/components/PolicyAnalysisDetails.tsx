@@ -52,7 +52,7 @@ export function PolicyHighlightsGrid({ analysis }: { analysis: StructuredPolicyA
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {highlights.map(([label, field]) => (
-        <div key={label} className="rounded-md border border-neutral-200 p-2">
+        <div key={label} className="rounded-md border border-steel/20 bg-white/70 p-2">
           <p className="text-[11px] text-neutral-500">{label}</p>
           <div className="mt-0.5">
             <ValueBadge value={field.value} />

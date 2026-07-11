@@ -10,12 +10,9 @@ export interface CookieMetadata {
   name: string
   domain: string
   path: string
-  secure: boolean
-  httpOnly: boolean
   sameSite: string
   session: boolean
   expirationDate?: number
-  hostOnly: boolean
   category: CookieCategory
   purpose: string
 }
@@ -26,8 +23,6 @@ export interface CookieCounts {
   persistentCount: number
   overThirtyDaysCount: number
   overOneYearCount: number
-  secureCount: number
-  httpOnlyCount: number
   byCategory: Record<CookieCategory, number>
 }
 

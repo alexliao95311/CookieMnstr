@@ -1,103 +1,71 @@
-import { useEffect, useState } from 'react'
-import { explainCookie } from '../lib/api'
-import { getCachedCookiePurpose, saveCachedCookiePurpose } from '../lib/storage'
-import type { CookieCategory, CookieMetadata } from '../types/cookies'
+import { useState } from 'react'
+import type { CookieMetadata } from '../types/cookies'
 
-function CookiePurposeCell({
-  name,
-  domain,
-  category,
-  fallbackPurpose,
-}: {
-  name: string
-  domain: string
-  category: CookieCategory
-  fallbackPurpose: string
-}) {
-  const [purpose, setPurpose] = useState(fallbackPurpose)
-  const [loading, setLoading] = useState(category === 'unknown')
+const PREVIEW_LIMIT = 5
 
-  useEffect(() => {
-    if (category !== 'unknown') return
-    let cancelled = false
-
-    async function resolvePurpose() {
-      const cached = await getCachedCookiePurpose(name)
-      if (cancelled) return
-      if (cached) {
-        setPurpose(cached)
-        setLoading(false)
-        return
-      }
-      try {
-        const aiPurpose = await explainCookie(name, domain)
-        if (cancelled) return
-        setPurpose(aiPurpose)
-        saveCachedCookiePurpose(name, aiPurpose).catch(() => {})
-      } catch {
-        // Keep the generic fallback purpose text if the AI call fails.
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-
-    resolvePurpose()
-    return () => {
-      cancelled = true
-    }
-  }, [name, domain, category])
-
-  if (loading) {
-    return (
-      <span
-        className="inline-block h-3 w-28 max-w-full animate-pulse rounded bg-neutral-200"
-        role="status"
-        aria-label="Generating cookie purpose…"
-      />
-    )
-  }
-
-  return <>{purpose}</>
+function formatCategory(category: string): string {
+  return category.replace(/_/g, ' ')
 }
 
 export function CookieTable({ cookies }: { cookies: CookieMetadata[] }) {
+  const [expanded, setExpanded] = useState(false)
+
   if (cookies.length === 0) {
-    return <p className="text-sm text-neutral-500">No cookies detected for this site.</p>
+    return (
+      <div className="info-panel animate-fade-up">
+        <p className="text-sm text-neutral-500">No cookies detected for this site.</p>
+      </div>
+    )
   }
 
+  const visible = expanded ? cookies : cookies.slice(0, PREVIEW_LIMIT)
+  const hiddenCount = cookies.length - PREVIEW_LIMIT
+
   return (
-    <table className="w-full text-left text-sm">
-      <thead>
-        <tr className="border-b border-neutral-200 text-neutral-500">
-          <th className="py-2 pr-2 font-medium">Name</th>
-          <th className="py-2 pr-2 font-medium">Purpose</th>
-          <th className="py-2 pr-2 font-medium">Category</th>
-          <th className="py-2 pr-2 font-medium">Host-only</th>
-          <th className="py-2 pr-2 font-medium">Secure</th>
-          <th className="py-2 pr-2 font-medium">HttpOnly</th>
-          <th className="py-2 font-medium">Persistent</th>
-        </tr>
-      </thead>
-      <tbody>
-        {cookies.map((cookie) => (
-          <tr key={`${cookie.domain}:${cookie.name}`} className="border-b border-neutral-100">
-            <td className="py-2 pr-2 font-mono text-xs">{cookie.name}</td>
-            <td className="py-2 pr-2 max-w-[24rem] text-sm text-neutral-600 break-words">
-              <CookiePurposeCell
-                name={cookie.name}
-                domain={cookie.domain}
-                category={cookie.category}
-                fallbackPurpose={cookie.purpose}
-              />
-            </td>
-            <td className="py-2 pr-2 capitalize text-neutral-700">{cookie.category}</td>
-            <td className="py-2 pr-2">{cookie.hostOnly ? 'Yes' : 'No'}</td>
-            <td className="py-2 pr-2">{cookie.secure ? 'Yes' : 'No'}</td>
-            <td className="py-2 pr-2">{cookie.httpOnly ? 'Yes' : 'No'}</td>
-            <td className="py-2">{cookie.session ? 'Session' : 'Persistent'}</td>
-          </tr>
+    <div
+      className="info-panel animate-fade-up min-w-0 overflow-hidden"
+      style={{ animationDelay: '0.2s' }}
+    >
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-neutral-500">Detected</h2>
+        <span className="shrink-0 text-sm tabular-nums text-neutral-500">{cookies.length}</span>
+      </div>
+      <ul className="flex min-w-0 flex-col">
+        {visible.map((cookie, index) => (
+          <li
+            key={`${cookie.domain}:${cookie.name}`}
+            className="animate-slide-in flex min-w-0 items-center gap-2 border-b border-steel/25 py-2 last:border-0"
+            style={{ animationDelay: `${200 + index * 50}ms` }}
+            title={cookie.name}
+          >
+            <span className="min-w-0 flex-1 truncate font-mono text-sm text-neutral-900">{cookie.name}</span>
+            <span className="max-w-[5rem] shrink-0 truncate text-xs capitalize text-neutral-500">
+              {formatCategory(cookie.category)}
+            </span>
+            <span className="w-10 shrink-0 text-right text-xs font-semibold text-neutral-600">
+              {cookie.session ? 'Sess' : 'Pers'}
+            </span>
+          </li>
         ))}
-      </tbody>
-    </table>
+      </ul>
+      {!expanded && hiddenCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="mt-2 w-full truncate text-left text-sm font-medium text-imperial hover:underline"
+        >
+          +{hiddenCount} more cookie{hiddenCount === 1 ? '' : 's'}
+        </button>
+      )}
+      {expanded && cookies.length > PREVIEW_LIMIT && (
+        <button
+          type="button"
+          onClick={() => setExpanded(false)}
+          className="mt-2 w-full text-left text-sm font-medium text-imperial hover:underline"
+        >
+          Show less
+        </button>
+      )}
+    </div>
   )
 }

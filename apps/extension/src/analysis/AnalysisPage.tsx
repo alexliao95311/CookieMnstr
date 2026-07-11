@@ -42,8 +42,6 @@ export function AnalysisPage() {
     persistentCount: 0,
     overThirtyDaysCount: 0,
     overOneYearCount: 0,
-    secureCount: 0,
-    httpOnlyCount: 0,
     byCategory: { essential: 0, preferences: 0, analytics: 0, advertising: 0, unknown: 0 },
   }
 

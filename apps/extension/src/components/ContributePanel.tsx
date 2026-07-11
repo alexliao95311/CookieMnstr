@@ -11,11 +11,17 @@ const STATUS_LABELS: Record<UploadStatus, string> = {
 const STATUS_STYLES: Record<UploadStatus, string> = {
   not_shared: 'text-neutral-500',
   uploading: 'text-blue-600',
-  shared: 'text-green-700',
+  shared: 'text-golden',
   failed: 'text-red-600',
 }
 
-export function ContributePanel({ domain }: { domain: string | null }) {
+export function ContributePanel({
+  domain,
+  variant = 'boxed',
+}: {
+  domain: string | null
+  variant?: 'boxed' | 'inline'
+}) {
   const [enabled, setEnabled] = useState(false)
   const [status, setStatus] = useState<UploadStatus>('not_shared')
 
@@ -58,27 +64,28 @@ export function ContributePanel({ domain }: { domain: string | null }) {
     })
   }
 
-  return (
-    <div className="rounded-xl border border-border bg-surface/60 p-3">
-      <label className="flex items-start gap-2 text-sm text-neutral-700">
-        <input
-          type="checkbox"
-          checked={enabled}
-          onChange={toggleContribution}
-          className="mt-0.5"
-        />
+  const content = (
+    <>
+      <label className="flex items-start gap-2.5 text-sm text-neutral-700">
+        <input type="checkbox" checked={enabled} onChange={toggleContribution} className="mt-0.5" />
         <span>
           <span className="font-medium text-neutral-900">Contribute anonymous scans</span>
-          <span className="mt-1 block text-xs text-neutral-500">
-            Sends sanitized counts and findings only. Cookie values never leave your browser.
+          <span className="mt-0.5 block text-xs text-neutral-500">
+            Sanitized counts only — cookie values never leave your browser.
           </span>
         </span>
       </label>
       {domain && (
-        <p className={`mt-2 text-xs font-medium ${STATUS_STYLES[status]}`}>
+        <p className={`mt-2 text-xs font-medium ${variant === 'inline' ? 'pl-6' : ''} ${STATUS_STYLES[status]}`}>
           Upload status: {STATUS_LABELS[status]}
         </p>
       )}
-    </div>
+    </>
   )
+
+  if (variant === 'inline') {
+    return <div>{content}</div>
+  }
+
+  return <div className="info-panel">{content}</div>
 }
