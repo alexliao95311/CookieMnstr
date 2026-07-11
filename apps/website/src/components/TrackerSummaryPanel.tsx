@@ -7,13 +7,21 @@ export function TrackerSummaryPanel({ trackers }: { trackers: TrackerSummary[] }
   }
 
   return (
-    <ul className="divide-y divide-steel/20 rounded-xl border border-steel/30 bg-card">
-      {trackers.map((tracker) => (
-        <li key={tracker.id} className="flex items-center justify-between px-4 py-3 text-sm">
-          <span className="font-medium text-imperial">{tracker.name}</span>
-          <span className="capitalize text-ink/60">{tracker.category}</span>
-        </li>
-      ))}
-    </ul>
+    <div className="info-panel !p-0">
+      <h3 className="border-b border-steel/25 px-4 py-3 text-xs font-semibold uppercase tracking-widest text-muted">
+        Detected
+      </h3>
+      <ul className="flex flex-col">
+        {trackers.map((tracker) => (
+          <li
+            key={tracker.id}
+            className="flex items-center justify-between gap-3 border-b border-steel/25 px-4 py-2.5 last:border-0"
+          >
+            <span className="min-w-0 truncate text-sm font-medium text-imperial">{tracker.name}</span>
+            <span className="shrink-0 text-xs capitalize text-muted">{tracker.category}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

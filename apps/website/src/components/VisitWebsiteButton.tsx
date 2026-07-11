@@ -16,8 +16,8 @@ export function VisitWebsiteButton({
       rel="noreferrer noopener"
       className={
         compact
-          ? 'inline-flex shrink-0 items-center rounded-md border border-imperial/25 px-2.5 py-1 text-xs font-medium text-imperial transition hover:border-imperial/50 hover:bg-surface'
-          : 'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-imperial/25 px-4 py-2 text-sm font-medium text-imperial transition hover:border-imperial/50 hover:bg-surface'
+          ? 'inline-flex shrink-0 items-center rounded-md border border-imperial/25 bg-steel-light px-2.5 py-1 text-xs font-medium text-imperial transition hover:border-imperial/40'
+          : 'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-imperial/25 bg-steel-light px-4 py-2 text-sm font-medium text-imperial transition hover:border-imperial/40'
       }
     >
       Visit Website

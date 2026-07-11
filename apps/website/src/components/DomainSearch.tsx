@@ -33,16 +33,16 @@ export function DomainSearch({
   }
 
   const inputClass = compact
-    ? 'flex-1 rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-imperial/40 focus:ring-1 focus:ring-imperial/10'
+    ? 'input-field flex-1 px-3 py-2 text-sm placeholder:text-muted/70'
     : large
-      ? 'flex-1 rounded-xl border border-border bg-card px-4 py-3 text-base text-ink placeholder:text-muted/70 focus:border-imperial/40 focus:ring-2 focus:ring-imperial/10'
-      : 'flex-1 rounded-lg border border-border bg-card px-4 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:border-imperial/40'
+      ? 'input-field flex-1 px-4 py-3 text-base placeholder:text-muted/70'
+      : 'input-field flex-1 px-4 py-2.5 text-sm placeholder:text-muted/70'
 
   const buttonClass = compact
-    ? 'shrink-0 rounded-lg bg-imperial px-3.5 py-2 text-sm font-medium text-white transition hover:bg-imperial-light'
+    ? 'btn-primary shrink-0 px-3.5 py-2'
     : large
-      ? 'shrink-0 rounded-xl bg-imperial px-5 py-3 text-sm font-medium text-white transition hover:bg-imperial-light'
-      : 'shrink-0 rounded-lg bg-imperial px-4 py-2.5 text-sm font-medium text-white transition hover:bg-imperial-light'
+      ? 'btn-primary shrink-0 px-5 py-3'
+      : 'btn-primary shrink-0 px-4 py-2.5'
 
   return (
     <div className="w-full">
@@ -69,12 +69,12 @@ export function DomainSearch({
         <p className="mt-2 text-xs text-muted">Searching previously scanned websites…</p>
       )}
       {!compact && suggestions.data && suggestions.data.length > 0 && (
-        <ul className="mt-2 overflow-hidden rounded-xl border border-border bg-card">
+        <ul className="info-panel mt-2 overflow-hidden !p-1">
           {suggestions.data.slice(0, 5).map((website) => (
-            <li key={website.domain} className="border-b border-border/60 last:border-0">
+            <li key={website.domain} className="border-b border-steel/25 last:border-0">
               <button
                 type="button"
-                className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition hover:bg-surface"
+                className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition hover:bg-steel-light/80"
                 onClick={() => navigate(`/websites/${website.domain}`)}
               >
                 <span className="font-medium text-imperial">{website.displayName}</span>

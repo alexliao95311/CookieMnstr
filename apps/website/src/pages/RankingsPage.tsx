@@ -64,7 +64,7 @@ export function RankingsPage() {
         description="Sites with recent scans and enough evidence to compare."
       />
 
-      <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="info-panel flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-1.5">
           {CATEGORIES.map(({ value, label }) => (
             <button
@@ -73,8 +73,8 @@ export function RankingsPage() {
               onClick={() => setCategory(value)}
               className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
                 category === value
-                  ? 'bg-imperial text-white'
-                  : 'text-muted hover:bg-surface hover:text-imperial'
+                  ? 'bg-golden text-ink'
+                  : 'text-muted hover:bg-page hover:text-imperial'
               }`}
             >
               {label}
@@ -87,7 +87,7 @@ export function RankingsPage() {
             id="sort-by"
             value={sortBy}
             onChange={(event) => setSortBy(event.target.value as RankingSortKey)}
-            className="rounded-md border border-border bg-card px-2.5 py-1.5 text-sm text-ink"
+            className="input-field px-2.5 py-1.5 text-sm"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
@@ -96,7 +96,7 @@ export function RankingsPage() {
           <button
             type="button"
             onClick={() => setSortDesc((value) => !value)}
-            className="rounded-md border border-border px-2.5 py-1.5 text-sm text-muted transition hover:text-imperial"
+            className="rounded-md border border-imperial/25 bg-page px-2.5 py-1.5 text-sm text-muted transition hover:text-imperial"
           >
             {sortDesc ? '↓' : '↑'}
           </button>
@@ -107,7 +107,7 @@ export function RankingsPage() {
         {isLoading && <LoadingState label="Loading rankings…" />}
         {isError && <ErrorState message="Could not load rankings from the API." />}
         {data?.message && (
-          <p className="mb-4 rounded-lg border border-border bg-surface/50 px-4 py-3 text-sm text-muted">
+          <p className="mb-4 info-panel text-sm text-muted">
             {data.message}
             {data.excludedInsufficientEvidence > 0 && (
               <span className="mt-1 block text-muted/80">

@@ -27,23 +27,29 @@ export function MethodologyPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-lg border border-border bg-card p-5 lg:col-span-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Scoring</h2>
-          <dl className="mt-4 divide-y divide-border">
-            {SCORE_CATEGORIES.map((item) => (
-              <div key={item.name} className="flex items-baseline justify-between gap-4 py-3 first:pt-0 last:pb-0">
-                <div>
-                  <dt className="text-sm font-medium text-imperial">{item.name}</dt>
-                  <dd className="text-sm text-muted">{item.detail}</dd>
+        <section className="info-panel lg:col-span-2">
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-muted">Scoring</h2>
+          <dl className="mt-4 flex flex-col">
+            {SCORE_CATEGORIES.map((item, index) => (
+              <div
+                key={item.name}
+                className={`flex items-baseline justify-between gap-4 py-3 ${index > 0 ? 'border-t border-steel/25' : ''}`}
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-steel/60" />
+                  <div>
+                    <dt className="text-sm font-medium text-imperial">{item.name}</dt>
+                    <dd className="text-sm text-muted">{item.detail}</dd>
+                  </div>
                 </div>
-                <dd className="shrink-0 text-sm font-medium text-muted">{item.weight}</dd>
+                <dd className="shrink-0 text-sm font-semibold text-imperial">{item.weight}</dd>
               </div>
             ))}
           </dl>
         </section>
 
-        <section className="rounded-lg border border-border bg-card p-5">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Grades</h2>
+        <section className="info-panel">
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-muted">Grades</h2>
           <ul className="mt-4 space-y-3">
             {GRADES.map((item) => (
               <li key={item.grade} className="flex items-center gap-3">
@@ -57,8 +63,8 @@ export function MethodologyPage() {
           </ul>
         </section>
 
-        <section className="rounded-lg border border-border bg-card p-5 lg:col-span-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Data & Privacy</h2>
+        <section className="info-panel lg:col-span-3">
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-muted">Data & Privacy</h2>
           <ul className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-sm text-muted">
             <li>Scans run in your browser or via our automated scanner.</li>
             <li>Cookie values and credentials are never uploaded.</li>
@@ -68,7 +74,7 @@ export function MethodologyPage() {
         </section>
       </div>
 
-      <section className="mt-4 rounded-lg border border-border bg-surface/50 p-5">
+      <section className="info-panel mt-4">
         <p className="text-sm text-muted">
           Results vary by region, login state, and consent choices. Rankings only include sites with real scans.
         </p>

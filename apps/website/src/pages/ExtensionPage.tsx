@@ -19,12 +19,12 @@ export function ExtensionPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-lg border border-border bg-card p-6">
+        <section className="info-panel">
           <a
             href="https://chrome.google.com/webstore"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-lg bg-imperial px-5 py-2.5 text-sm font-medium text-white transition hover:bg-imperial-light"
+            className="btn-primary inline-flex items-center gap-2 px-5 py-2.5"
           >
             <ChromeIcon />
             Get Chrome Extension
@@ -33,7 +33,7 @@ export function ExtensionPage() {
           <ul className="mt-6 space-y-2">
             {FEATURES.map((feature) => (
               <li key={feature} className="flex items-center gap-2 text-sm text-muted">
-                <span className="h-1 w-1 shrink-0 rounded-full bg-golden" aria-hidden />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-golden" aria-hidden />
                 {feature}
               </li>
             ))}

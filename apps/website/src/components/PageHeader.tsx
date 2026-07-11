@@ -14,9 +14,9 @@ export function PageHeader({
   return (
     <header className="mb-10">
       {eyebrow && (
-        <p className="text-sm font-medium text-muted">{eyebrow}</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted">{eyebrow}</p>
       )}
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight text-imperial sm:text-4xl">{title}</h1>
+      <h1 className="mt-1 text-3xl font-bold tracking-tight text-imperial sm:text-4xl">{title}</h1>
       {description && <p className="mt-3 text-base leading-relaxed text-muted">{description}</p>}
       {children && <div className="mt-6">{children}</div>}
     </header>

@@ -14,22 +14,22 @@ export function DashboardPanel({
   const [open, setOpen] = useState(defaultOpen)
 
   return (
-    <section className="overflow-hidden rounded-lg border border-border bg-card">
+    <section className="info-panel overflow-hidden !p-0">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-start justify-between gap-4 px-5 py-4 text-left transition hover:bg-surface/50"
+        className="flex w-full items-start justify-between gap-4 px-4 py-4 text-left transition hover:bg-steel-light/80"
         aria-expanded={open}
       >
         <div>
-          <h2 className="text-base font-semibold text-imperial">{title}</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-muted">{title}</h2>
           {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
         </div>
         <span className="mt-0.5 text-xs font-medium text-muted" aria-hidden>
           {open ? '−' : '+'}
         </span>
       </button>
-      {open && <div className="border-t border-border px-5 py-5">{children}</div>}
+      {open && <div className="border-t border-steel/25 px-4 py-4">{children}</div>}
     </section>
   )
 }

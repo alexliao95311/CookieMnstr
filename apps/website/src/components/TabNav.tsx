@@ -10,16 +10,16 @@ export function TabNav<T extends string>({
   label: string
 }) {
   return (
-    <nav className="flex gap-6 overflow-x-auto border-b border-border" aria-label={label}>
+    <nav className="info-panel flex flex-wrap gap-1 !p-1.5" aria-label={label}>
       {tabs.map((tab) => (
         <button
           key={tab.id}
           type="button"
           onClick={() => onChange(tab.id)}
-          className={`-mb-px whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition ${
+          className={`rounded-md px-3 py-2 text-sm font-medium transition ${
             active === tab.id
-              ? 'border-imperial text-imperial'
-              : 'border-transparent text-muted hover:text-imperial'
+              ? 'bg-page text-imperial shadow-sm'
+              : 'text-muted hover:text-imperial'
           }`}
         >
           {tab.label}

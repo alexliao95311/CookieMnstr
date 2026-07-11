@@ -1,13 +1,12 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
 @theme {
   --color-imperial: #01295f;
   --color-imperial-light: #0a3d7a;
   --color-steel: #84a9c0;
-  --color-steel-light: #e8eff4;
+  --color-steel-light: #f3f8fb;
   --color-golden: #fcca46;
+  --color-golden-dark: #e0b23a;
   --color-rust: #813405;
   --color-ink: #050401;
   --color-muted: #5c6670;
@@ -16,36 +15,108 @@
   --color-page: #ffffff;
   --color-card: #ffffff;
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --color-neutral-50: #f4f6f8;
+  --color-neutral-100: #e8eff4;
+  --color-neutral-200: #d8e2ea;
+  --color-neutral-300: #b8cad6;
+  --color-neutral-400: #84a9c0;
+  --color-neutral-500: #050401b3;
+  --color-neutral-600: #050401;
+  --color-neutral-700: #050401;
+  --color-neutral-800: #01295f;
+  --color-neutral-900: #01295f;
 }
 
-.dark {
-  --color-imperial: #7eb3d4;
-  --color-imperial-light: #9ec8e3;
-  --color-steel: #5a8aad;
-  --color-steel-light: #1a2230;
-  --color-ink: #e8edf2;
-  --color-muted: #8b9aab;
-  --color-surface: #1a2230;
-  --color-border: #2a3648;
-  --color-page: #0c1118;
-  --color-card: #151c28;
-  --color-rust: #d4845c;
+html {
+  background: var(--color-page);
 }
 
 body {
   margin: 0;
   color-scheme: light;
+  min-width: 320px;
   font-family: var(--font-sans);
   color: var(--color-ink);
   background-color: var(--color-page);
   -webkit-font-smoothing: antialiased;
 }
 
-.dark body {
-  color-scheme: dark;
+button,
+a,
+input,
+select {
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 :focus-visible {
   outline: 2px solid var(--color-imperial);
   outline-offset: 2px;
+}
+
+input[type='checkbox'] {
+  accent-color: #01295f;
+}
+
+.info-panel {
+  border-radius: 0.5rem;
+  background-color: #f3f8fb;
+  padding: 0.75rem 1rem;
+}
+
+.btn-primary {
+  border-radius: 0.5rem;
+  background-color: #fcca46;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #050401;
+}
+
+.btn-primary:hover {
+  background-color: #e0b23a;
+}
+
+.input-field {
+  border-radius: 0.5rem;
+  border: 1px solid rgb(1 41 95 / 0.25);
+  background-color: #f3f8fb;
+  color: #050401;
+}
+
+.input-field:focus {
+  border-color: #01295f;
+  box-shadow: 0 0 0 2px rgb(1 41 95 / 0.15);
+  outline: none;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-in {
+  animation: slide-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

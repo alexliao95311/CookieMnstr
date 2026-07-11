@@ -5,7 +5,7 @@ import type { WebsiteSummary } from '../types/website'
 
 export function WebsiteCard({ website }: { website: WebsiteSummary & { rank?: number; trackerCount?: number } }) {
   return (
-    <article className="rounded-lg border border-border bg-card p-4 transition hover:border-imperial/20">
+    <article className="info-panel transition hover:bg-steel-light/90">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-medium text-imperial">
@@ -19,7 +19,7 @@ export function WebsiteCard({ website }: { website: WebsiteSummary & { rank?: nu
           {website.rank !== undefined && (
             <span className="text-xs text-muted">#{website.rank}</span>
           )}
-          <span className="text-base font-semibold text-imperial">{website.score}</span>
+          <span className="text-base font-semibold tabular-nums text-imperial">{website.score}</span>
           <GradeBadge grade={website.grade} />
         </div>
       </div>

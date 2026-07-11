@@ -16,7 +16,7 @@ export function ScoreHistoryChart({ points }: { points: ScoreHistoryPoint[] }) {
   }))
 
   return (
-    <div className="h-64 w-full">
+    <div className="info-panel h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" stroke="#84A9C0" opacity={0.4} />

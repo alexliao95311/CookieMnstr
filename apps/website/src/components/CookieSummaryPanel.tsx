@@ -7,31 +7,38 @@ export function CookieSummaryPanel({ summary }: { summary: CookieSummary | null 
   }
 
   const categories = Object.entries(summary.byCategory)
+  const stats = [
+    { label: 'Total Cookies', value: summary.total },
+    { label: 'Third-Party Cookies', value: summary.thirdPartyCount },
+    { label: 'Over 1 Year', value: summary.persistentOverOneYearCount },
+  ]
 
   return (
-    <dl className="grid gap-4 sm:grid-cols-2">
-      <div className="rounded-xl border border-steel/30 bg-card p-4">
-        <dt className="text-sm text-ink/60">Total Cookies</dt>
-        <dd className="mt-1 text-2xl font-bold text-imperial">{summary.total}</dd>
+    <div className="flex flex-col gap-3">
+      <div className="info-panel">
+        {stats.map((stat, index) => (
+          <div
+            key={stat.label}
+            className={`flex items-center gap-3 py-2 ${index < stats.length - 1 ? 'border-b border-steel/25' : ''}`}
+          >
+            <span className="h-2 w-2 shrink-0 rounded-full bg-steel/60" />
+            <span className="min-w-0 flex-1 text-sm text-muted">{stat.label}</span>
+            <span className="shrink-0 text-sm font-semibold tabular-nums text-imperial">{stat.value}</span>
+          </div>
+        ))}
       </div>
-      <div className="rounded-xl border border-steel/30 bg-card p-4">
-        <dt className="text-sm text-ink/60">Third-Party Cookies</dt>
-        <dd className="mt-1 text-2xl font-bold text-imperial">{summary.thirdPartyCount}</dd>
-      </div>
-      <div className="rounded-xl border border-steel/30 bg-card p-4 sm:col-span-2">
-        <dt className="mb-2 text-sm text-ink/60">By Category</dt>
-        <dd className="flex flex-wrap gap-2">
-          {categories.map(([category, count]) => (
-            <span key={category} className="rounded-full bg-surface px-3 py-1 text-sm font-medium capitalize text-imperial">
-              {category}: {count}
-            </span>
-          ))}
-        </dd>
-      </div>
-      <div className="rounded-xl border border-steel/30 bg-card p-4 sm:col-span-2">
-        <dt className="text-sm text-ink/60">Cookies Persisting Over One Year</dt>
-        <dd className="mt-1 text-lg font-bold text-imperial">{summary.persistentOverOneYearCount}</dd>
-      </div>
-    </dl>
+      {categories.length > 0 && (
+        <div className="info-panel">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">By Category</h3>
+          <div className="flex flex-wrap gap-2">
+            {categories.map(([category, count]) => (
+              <span key={category} className="rounded-full bg-page px-3 py-1 text-sm font-medium capitalize text-imperial">
+                {category}: {count}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   )
 }
