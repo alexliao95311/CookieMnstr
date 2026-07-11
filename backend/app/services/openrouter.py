@@ -223,16 +223,22 @@ async def extract_policy_claims(policy_text: str) -> StructuredPolicyAnalysis:
 
 
 MAX_COOKIE_NAME_CHARS = 200
-MAX_COOKIE_PURPOSE_CHARS = 200
+MAX_COOKIE_PURPOSE_CHARS = 60
 
-COOKIE_SYSTEM_PROMPT = """You explain what a browser cookie is likely used for, based only on its
+COOKIE_SYSTEM_PROMPT = """You label what a browser cookie is likely used for, based only on its
 name (and optionally the domain that set it) — never its value, which you are not given.
 
 Rules:
 - Respond with a single JSON object and no other text, markdown, or explanation.
 - The JSON shape is exactly: {"purpose": "..."}
-- purpose must be one short, plain-language sentence, under 140 characters.
-- Use hedging language ("likely", "appears to") when the name is ambiguous or generic.
+- purpose must be a short label, not a sentence: 2-6 words, lowercase, no ending period.
+- Do not start with "likely", "appears to", "used for", "used to", or any other lead-in — just
+  the words describing the purpose. Example: "language preference" not "used to store language
+  preference" or "Likely used to manage language preferences."
+- Use plain, everyday words a non-technical person would understand. Avoid jargon like
+  "localization", "session persistence", "authentication token" — prefer "remembers your
+  language", "keeps you logged in", "login info" instead.
+- If you cannot tell anything from the name, respond with: unknown purpose
 - Do not name a specific company or product unless it is unambiguous from the cookie name itself."""
 
 _cookie_purpose_cache: dict[str, str] = {}
