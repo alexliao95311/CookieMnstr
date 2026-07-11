@@ -7,6 +7,11 @@ const FORBIDDEN_FIELDS = new Set([
   'auth_token',
   'access_token',
   'refresh_token',
+  'user_id',
+  'userid',
+  'email',
+  'form_data',
+  'browsing_history',
 ])
 
 /**

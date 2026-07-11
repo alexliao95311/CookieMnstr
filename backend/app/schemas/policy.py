@@ -1,19 +1,22 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
+from pydantic.alias_generators import to_camel
+
+from app.schemas.structured_policy import StructuredPolicyAnalysis
 
 DisclosureStatus = Literal["disclosed", "not_mentioned", "unclear"]
+TEXT_PREVIEW_LIMIT = 500
 
 
 class PolicyAnalyzeRequest(BaseModel):
-    url: str
-    domain: str | None = None
+    domain: str
+    policy_url: str
 
 
 class StructuredPolicyClaims(BaseModel):
-    """Structured claims extracted from policy text by OpenRouter, validated
-    before ever being used by the deterministic comparison engine."""
+    """Legacy flat claims used by the deterministic comparison engine."""
 
     advertising_sharing: DisclosureStatus
     analytics_usage: DisclosureStatus
@@ -23,17 +26,22 @@ class StructuredPolicyClaims(BaseModel):
 
 
 class PolicyAnalyzeResponse(BaseModel):
-    url: str
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    policy_url: str
+    character_count: int
     content_hash: str
-    claims: StructuredPolicyClaims
-    summary: str
+    changed: bool
+    text_preview: str
+    structured_analysis: StructuredPolicyAnalysis
+    analysis_cached: bool
 
 
 class PolicyVersionRead(BaseModel):
-    id: int
-    url: str
-    content_hash: str
-    effective_at: datetime
-    structured_data: dict
+    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
 
-    model_config = {"from_attributes": True}
+    id: int
+    policy_url: str
+    content_hash: str
+    created_at: datetime
+    structured_analysis: dict

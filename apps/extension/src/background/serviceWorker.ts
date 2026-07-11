@@ -1,27 +1,35 @@
 import { classifyCookieName } from '../data/cookiePatterns'
+import { submitScan } from '../lib/api'
 import { computeScore } from '../lib/scoring'
 import {
   getContributeScansSetting,
   getScanResult,
-  saveScanResult,
   savePageInfoForTab,
+  saveScanResult,
+  setContributeScansSetting,
 } from '../lib/storage'
-import { submitScan } from '../lib/api'
 import type { CookieCategory, CookieCounts, CookieMetadata, CookieScanResult } from '../types/cookies'
 import type { ExtensionMessage, MessageResponse } from '../types/messages'
 import type { ScanResult } from '../types/scans'
+import type { UploadStatus } from '../types/upload'
 
 const THIRTY_DAYS_SECONDS = 60 * 60 * 24 * 30
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365
 
 const pendingPayloads = new Map<string, ExtensionMessage & { type: 'CONTENT_SCAN_RESULT' }>()
+const uploadStatusByDomain = new Map<string, UploadStatus>()
 
 function emptyCategoryCounts(): Record<CookieCategory, number> {
   return { essential: 0, preferences: 0, analytics: 0, advertising: 0, unknown: 0 }
 }
 
-/** Wraps chrome.cookies.getAll in a Promise and surfaces chrome.runtime.lastError
- * (rather than letting it fail silently), since the callback API never throws. */
+function setUploadStatus(domain: string, status: UploadStatus): void {
+  uploadStatusByDomain.set(domain, status)
+  chrome.runtime
+    .sendMessage({ type: 'UPLOAD_STATUS_UPDATED', domain, status } satisfies ExtensionMessage)
+    .catch(() => {})
+}
+
 function getAllCookies(domain: string): Promise<chrome.cookies.Cookie[]> {
   return new Promise((resolve, reject) => {
     chrome.cookies.getAll({ domain }, (cookies) => {
@@ -115,15 +123,27 @@ async function buildScanResult(domain: string): Promise<ScanResult> {
   }
 }
 
+async function maybeUploadScan(domain: string, result: ScanResult): Promise<void> {
+  const enabled = await getContributeScansSetting()
+  if (!enabled) {
+    setUploadStatus(domain, 'not_shared')
+    return
+  }
+
+  setUploadStatus(domain, 'uploading')
+  try {
+    await submitScan(result)
+    setUploadStatus(domain, 'shared')
+  } catch {
+    setUploadStatus(domain, 'failed')
+  }
+}
+
 async function refreshScan(domain: string): Promise<ScanResult> {
   const result = await buildScanResult(domain)
   await saveScanResult(result)
 
-  if (await getContributeScansSetting()) {
-    submitScan(result).catch(() => {
-      // Contribution is best-effort and must never block the local scan.
-    })
-  }
+  void maybeUploadScan(domain, result)
 
   chrome.runtime.sendMessage({ type: 'SCAN_RESULT_UPDATED', domain, result } satisfies ExtensionMessage).catch(() => {})
   return result
@@ -158,6 +178,26 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
     refreshScan(message.domain).then((result) => {
       sendResponse({ ok: true, result } satisfies MessageResponse)
     })
+    return true
+  }
+
+  if (message.type === 'GET_CONTRIBUTE_SETTING') {
+    getContributeScansSetting().then((enabled) => {
+      sendResponse({ ok: true, contributeEnabled: enabled } satisfies MessageResponse)
+    })
+    return true
+  }
+
+  if (message.type === 'SET_CONTRIBUTE_SETTING') {
+    setContributeScansSetting(message.enabled).then(() => {
+      sendResponse({ ok: true, contributeEnabled: message.enabled } satisfies MessageResponse)
+    })
+    return true
+  }
+
+  if (message.type === 'GET_UPLOAD_STATUS') {
+    const status = uploadStatusByDomain.get(message.domain) ?? 'not_shared'
+    sendResponse({ ok: true, uploadStatus: status } satisfies MessageResponse)
     return true
   }
 

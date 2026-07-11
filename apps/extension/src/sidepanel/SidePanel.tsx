@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ScoreCard } from '../components/ScoreCard'
+import { ContributePanel } from '../components/ContributePanel'
 import { CookieTable } from '../components/CookieTable'
 import { TrackerList } from '../components/TrackerList'
 import { WarningList } from '../components/WarningList'
@@ -159,6 +160,7 @@ export function SidePanel() {
           {activeTab === 'overview' && (
             <div className="flex flex-col gap-4">
               <ScoreCard score={result.score} domain={domain} />
+              <ContributePanel domain={domain} />
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 <div className="rounded-md border border-neutral-200 p-3">
                   <dt className="text-neutral-500">Cookies</dt>

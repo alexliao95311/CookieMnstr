@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ContributePanel } from '../components/ContributePanel'
 import { ScoreCard } from '../components/ScoreCard'
 import type { ScanResult } from '../types/scans'
 
@@ -57,6 +58,8 @@ export function Popup() {
       )}
 
       {!loading && domain && result && <ScoreCard score={result.score} domain={domain} />}
+
+      <ContributePanel domain={domain} />
 
       <button
         type="button"

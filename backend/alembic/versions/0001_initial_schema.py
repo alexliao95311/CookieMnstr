@@ -23,7 +23,11 @@ def upgrade() -> None:
         sa.Column("domain", sa.String(length=255), nullable=False),
         sa.Column("display_name", sa.String(length=255), nullable=False),
         sa.Column("category", sa.String(length=64), nullable=False, server_default="uncategorized"),
+        sa.Column("current_score", sa.Integer(), nullable=True),
+        sa.Column("current_grade", sa.String(length=1), nullable=True),
+        sa.Column("last_scanned_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
     )
     op.create_index("ix_websites_domain", "websites", ["domain"], unique=True)
 
@@ -32,13 +36,11 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("website_id", sa.Integer(), sa.ForeignKey("websites.id"), nullable=False),
         sa.Column("source", sa.String(length=32), nullable=False, server_default="extension"),
-        sa.Column("scanned_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("cookie_summary", sa.JSON(), nullable=False),
-        sa.Column("trackers", sa.JSON(), nullable=False),
-        sa.Column("consent_banner", sa.JSON(), nullable=False),
-        sa.Column("policy_url", sa.String(length=2048), nullable=True),
-        sa.Column("final_score", sa.Integer(), nullable=False),
+        sa.Column("extension_version", sa.String(length=64), nullable=True),
+        sa.Column("raw_summary", sa.JSON(), nullable=False),
+        sa.Column("score", sa.Integer(), nullable=False),
         sa.Column("grade", sa.String(length=1), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     )
     op.create_index("ix_scans_website_id", "scans", ["website_id"])
 
@@ -47,10 +49,14 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("scan_id", sa.Integer(), sa.ForeignKey("scans.id"), nullable=False),
         sa.Column("rule_id", sa.String(length=64), nullable=False),
-        sa.Column("points", sa.Integer(), nullable=False),
-        sa.Column("explanation", sa.Text(), nullable=False),
-        sa.Column("evidence", sa.Text(), nullable=False),
+        sa.Column("category", sa.String(length=64), nullable=False),
+        sa.Column("severity", sa.String(length=16), nullable=False),
+        sa.Column("title", sa.String(length=255), nullable=False),
+        sa.Column("description", sa.Text(), nullable=False),
+        sa.Column("evidence", sa.JSON(), nullable=False),
+        sa.Column("points_deducted", sa.Integer(), nullable=False),
         sa.Column("confidence", sa.String(length=16), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     )
     op.create_index("ix_findings_scan_id", "findings", ["scan_id"])
 
@@ -58,11 +64,11 @@ def upgrade() -> None:
         "policy_versions",
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("website_id", sa.Integer(), sa.ForeignKey("websites.id"), nullable=False),
-        sa.Column("url", sa.String(length=2048), nullable=False),
+        sa.Column("policy_url", sa.String(length=2048), nullable=False),
         sa.Column("content_hash", sa.String(length=64), nullable=False),
-        sa.Column("raw_text_excerpt", sa.Text(), nullable=False),
-        sa.Column("structured_data", sa.JSON(), nullable=False),
-        sa.Column("effective_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("raw_text", sa.Text(), nullable=False),
+        sa.Column("structured_analysis", sa.JSON(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     )
     op.create_index("ix_policy_versions_website_id", "policy_versions", ["website_id"])
     op.create_index("ix_policy_versions_content_hash", "policy_versions", ["content_hash"])

@@ -229,8 +229,10 @@ cookiemnstr/
 │   └── requirements.txt
 │
 ├── docker-compose.yml
-├── docker-compose.prod.yml
-├── .env.example
+├── .env
+├── backend/.env
+├── apps/website/.env
+├── apps/extension/.env
 └── README.md
 ```
 
@@ -304,20 +306,26 @@ A Chrome Web Store account is not required for hackathon development. The extens
 
 ## Environment Variables
 
-Create a `.env` file based on `.env.example`.
+Use the real env files already in the repo:
+
+- Root `.env` for Docker Compose and shared secrets
+- `backend/.env` for local backend runs
+- `apps/website/.env` and `apps/extension/.env` for `VITE_API_BASE_URL`
 
 ```env
-# Backend
-DATABASE_URL=postgresql+psycopg://cookiemnstr:password@postgres:5432/cookiemnstr
+# Root .env
+POSTGRES_DB=cookiemnstr
+POSTGRES_USER=cookiemnstr
+POSTGRES_PASSWORD=cookiemnstr
 OPENROUTER_API_KEY=
 ALLOWED_ORIGINS=http://localhost:5434
-ADMIN_SCAN_KEY=
-DOMAIN=localhost
-
-# Website
 VITE_API_BASE_URL=http://localhost:5433
 
-# Extension
+# backend/.env
+DATABASE_URL=postgresql+psycopg://cookiemnstr:cookiemnstr@localhost:5432/cookiemnstr
+ALLOWED_ORIGINS=http://localhost:5434
+
+# apps/website/.env and apps/extension/.env
 VITE_API_BASE_URL=http://localhost:5433
 ```
 
@@ -337,7 +345,7 @@ cd cookiemnstr
 ### 2. Start PostgreSQL
 
 ```bash
-docker compose up -d postgres
+docker compose up -d db
 ```
 
 Do not expose PostgreSQL publicly.
@@ -350,7 +358,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 alembic upgrade head
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --port 5433
 ```
 
 Backend:
