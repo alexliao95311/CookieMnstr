@@ -1,51 +1,74 @@
 import { Link } from 'react-router-dom'
+import { PageHeader } from '../components/PageHeader'
+import { ExtensionPreview } from '../components/ExtensionPreview'
+
+const FEATURES = [
+  'Cookie inventory by category',
+  'Tracker detection',
+  'Consent banner checks',
+  'Policy link discovery',
+  'Transparent A–F scoring',
+]
 
 export function ExtensionPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 text-neutral-700 sm:px-6">
-      <h1 className="text-3xl font-semibold text-neutral-900">Chrome extension</h1>
-      <p className="mt-4">
-        The CookieMnstr extension inspects the current website for cookies, tracking technologies,
-        privacy-policy links, and possible consent-banner issues — entirely in your browser.
-      </p>
+    <div className="w-full px-6 py-12 sm:px-10 lg:px-14">
+      <PageHeader
+        title="Chrome Extension"
+        description="Scan any site from your browser. Uploads are optional."
+      />
 
-      <section className="mt-8">
-        <h2 className="text-xl font-semibold text-neutral-900">Features</h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5">
-          <li>Cookie inventory with category labels (no cookie values stored or uploaded)</li>
-          <li>Tracker detection against a curated hostname signature list</li>
-          <li>Consent-banner heuristics (reject visibility, preselection, prominence)</li>
-          <li>Privacy-policy link discovery with confidence scoring</li>
-          <li>Deterministic A–F privacy score with transparent deductions</li>
-          <li>Optional anonymous scan contribution to populate this public website</li>
-        </ul>
-      </section>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-lg border border-border bg-card p-6">
+          <a
+            href="https://chrome.google.com/webstore"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 rounded-lg bg-imperial px-5 py-2.5 text-sm font-medium text-white transition hover:bg-imperial-light"
+          >
+            <ChromeIcon />
+            Get Chrome Extension
+          </a>
 
-      <section className="mt-8">
-        <h2 className="text-xl font-semibold text-neutral-900">Install a local development build</h2>
-        <ol className="mt-3 list-decimal space-y-3 pl-5">
-          <li>
-            Build the extension bundle:
-            <pre className="mt-2 overflow-x-auto rounded-md bg-neutral-100 p-3 text-xs">{`cd apps/extension
-npm install
-npm run build`}</pre>
-          </li>
-          <li>Open <code className="rounded bg-neutral-100 px-1">chrome://extensions</code></li>
-          <li>Enable <strong>Developer mode</strong></li>
-          <li>Click <strong>Load unpacked</strong> and select <code className="rounded bg-neutral-100 px-1">apps/extension/dist</code></li>
-          <li>Set <code className="rounded bg-neutral-100 px-1">VITE_API_BASE_URL=http://localhost:5433</code> in <code className="rounded bg-neutral-100 px-1">apps/extension/.env</code> before building if you want uploads to reach your local API.</li>
-          <li>Open any website and use the popup or side panel to run a scan.</li>
-        </ol>
-      </section>
+          <ul className="mt-6 space-y-2">
+            {FEATURES.map((feature) => (
+              <li key={feature} className="flex items-center gap-2 text-sm text-muted">
+                <span className="h-1 w-1 shrink-0 rounded-full bg-golden" aria-hidden />
+                {feature}
+              </li>
+            ))}
+          </ul>
 
-      <section className="mt-8">
-        <h2 className="text-xl font-semibold text-neutral-900">Contributing scans</h2>
-        <p className="mt-3">
-          Uploading scans is opt-in. Enable <strong>Contribute anonymous scans</strong> in the popup or side panel.
-          Uploaded data excludes cookie values and credentials. View contributed profiles here on the{' '}
-          <Link to="/rankings" className="text-blue-700 underline">rankings page</Link>.
-        </p>
-      </section>
+          <details className="mt-8 group">
+            <summary className="cursor-pointer text-sm font-medium text-imperial hover:underline">
+              Local dev install
+            </summary>
+            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted">
+              <li>
+                <code className="text-xs text-imperial">cd apps/extension && npm install && npm run build</code>
+              </li>
+              <li>Open <code className="text-xs text-imperial">chrome://extensions</code>, enable Developer Mode</li>
+              <li>Load unpacked from <code className="text-xs text-imperial">apps/extension/dist</code></li>
+            </ol>
+          </details>
+
+          <p className="mt-6 text-sm text-muted">
+            To contribute scans, enable <strong className="text-ink">Contribute Anonymous Scans</strong> in the popup.{' '}
+            <Link to="/rankings" className="text-imperial hover:underline">See rankings →</Link>
+          </p>
+        </section>
+
+        <ExtensionPreview />
+      </div>
     </div>
+  )
+}
+
+function ChromeIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" />
+      <circle cx="12" cy="12" r="4" fill="currentColor" />
+    </svg>
   )
 }

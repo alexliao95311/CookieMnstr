@@ -31,7 +31,7 @@ describe('HomePage', () => {
     renderWithProviders(<HomePage />)
 
     await user.type(screen.getByLabelText(/search by domain/i), 'transparent-demo.com')
-    await user.click(screen.getByRole('button', { name: /view profile/i }))
+    await user.click(screen.getByRole('button', { name: /^scan$/i }))
 
     expect(screen.getByTestId('location').textContent).toBe('/websites/transparent-demo.com')
   })

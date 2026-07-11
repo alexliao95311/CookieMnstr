@@ -38,7 +38,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: ["sh", "-c", "alembic upgrade head && python -m app.seed.demo_data && uvicorn app.main:app --host 0.0.0.0 --port 5433 --reload"]
+    command: ["sh", "-c", "playwright install chromium && alembic upgrade head && python -m app.seed.demo_data && uvicorn app.main:app --host 0.0.0.0 --port 5433 --reload"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5433/health')"]
       interval: 10s

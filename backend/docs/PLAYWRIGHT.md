@@ -1,6 +1,6 @@
 # Playwright automated scanning
 
-ConsentCheck can populate rankings with standardized **automated scans** using headless Chromium via [Playwright](https://playwright.dev/python/).
+CookieMnstr can populate rankings with standardized **automated scans** using headless Chromium via [Playwright](https://playwright.dev/python/).
 
 ## Install Chromium
 

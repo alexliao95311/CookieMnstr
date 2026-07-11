@@ -641,7 +641,7 @@ OpenRouter extracts structured policy claims. It does not calculate the final pr
 
 ## Privacy Scoring
 
-ConsentCheck uses an explainable scoring system.
+CookieMnstr uses an explainable scoring system.
 
 Example categories:
 
@@ -758,7 +758,7 @@ POST /api/admin/scan/{domain}
 
 ## Data Safety Rules
 
-ConsentCheck must never collect or transmit:
+CookieMnstr must never collect or transmit:
 
 - Cookie values
 - Authentication tokens
@@ -898,7 +898,7 @@ Use at least two controlled demo sites:
 ## Suggested Demo Flow
 
 1. Open the controlled questionable website
-2. Open the ConsentCheck extension
+2. Open the CookieMnstr extension
 3. Show detected cookies
 4. Show detected trackers
 5. Show consent-banner warnings
@@ -913,7 +913,7 @@ Use at least two controlled demo sites:
 
 ## Limitations
 
-ConsentCheck is an informational transparency tool.
+CookieMnstr is an informational transparency tool.
 
 It does not:
 
@@ -985,4 +985,4 @@ For a hackathon project, the MIT License is a common option.
 
 ## Disclaimer
 
-ConsentCheck provides automated observations and summaries for educational and informational purposes only. Findings are not legal conclusions, and automated policy analysis may be incomplete or incorrect. Users should review original website policies and consult qualified professionals when legal or compliance advice is required.
+CookieMnstr provides automated observations and summaries for educational and informational purposes only. Findings are not legal conclusions, and automated policy analysis may be incomplete or incorrect. Users should review original website policies and consult qualified professionals when legal or compliance advice is required.

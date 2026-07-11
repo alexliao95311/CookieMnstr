@@ -26,7 +26,7 @@ class ScanConfiguration:
     viewport_height: int = 720
     locale: str = "en-US"
     timezone_id: str = "UTC"
-    user_agent: str = "ConsentCheckAutomatedScanner/1.0"
+    user_agent: str = "CookieMnstrAutomatedScanner/1.0"
     javascript_enabled: bool = True
     navigation_wait_until: str = "domcontentloaded"
 
@@ -60,13 +60,27 @@ class ScanTimeoutError(TimeoutError):
     pass
 
 
-def resolve_scan_url(domain: str, *, allowlist: set[str], target_url: str | None = None) -> str:
-    if domain not in allowlist:
-        raise DomainNotAllowedError(f"{domain} is not on the automated-scan allowlist")
+class BrowserUnavailableError(RuntimeError):
+    pass
+
+
+def resolve_scan_url(domain: str, *, allowlist: set[str] | None, target_url: str | None = None) -> str:
     if target_url:
         if not FIXTURE_URL_PATTERN.match(target_url):
             raise DomainNotAllowedError("Fixture scans must target a local 127.0.0.1 test server")
         return target_url
+    if allowlist is not None and domain not in allowlist:
+        raise DomainNotAllowedError(f"{domain} is not on the automated-scan allowlist")
+    url = f"https://{domain}"
+    try:
+        assert_safe_url(url)
+    except UnsafeUrlError as exc:
+        raise DomainNotAllowedError(str(exc)) from exc
+    return url
+
+
+def resolve_public_scan_url(domain: str) -> str:
+    """Resolve a live public website URL with SSRF protections but no demo allowlist."""
     url = f"https://{domain}"
     try:
         assert_safe_url(url)
@@ -114,27 +128,36 @@ async def _run_scan_with_browser(
     page_url: str,
     configuration: ScanConfiguration,
 ) -> AutomatedScanResult:
-    async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(headless=True)
-        try:
-            context = await browser.new_context(
-                viewport={"width": configuration.viewport_width, "height": configuration.viewport_height},
-                locale=configuration.locale,
-                timezone_id=configuration.timezone_id,
-                user_agent=configuration.user_agent,
-                java_script_enabled=configuration.javascript_enabled,
-                accept_downloads=False,
-            )
-            page = await context.new_page()
-            page.set_default_navigation_timeout(NAVIGATION_TIMEOUT_MS)
-            page.set_default_timeout(NAVIGATION_TIMEOUT_MS)
-            await _configure_page_protections(page, page_url)
+    try:
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(headless=True)
+            try:
+                context = await browser.new_context(
+                    viewport={"width": configuration.viewport_width, "height": configuration.viewport_height},
+                    locale=configuration.locale,
+                    timezone_id=configuration.timezone_id,
+                    user_agent=configuration.user_agent,
+                    java_script_enabled=configuration.javascript_enabled,
+                    accept_downloads=False,
+                )
+                page = await context.new_page()
+                page.set_default_navigation_timeout(NAVIGATION_TIMEOUT_MS)
+                page.set_default_timeout(NAVIGATION_TIMEOUT_MS)
+                await _configure_page_protections(page, page_url)
 
-            await page.goto(page_url, wait_until=configuration.navigation_wait_until)  # type: ignore[arg-type]
-            html, cookies, script_srcs, iframe_srcs = await _collect_page_state(page, page_url)
-            await context.close()
-        finally:
-            await browser.close()
+                await page.goto(page_url, wait_until=configuration.navigation_wait_until)  # type: ignore[arg-type]
+                html, cookies, script_srcs, iframe_srcs = await _collect_page_state(page, page_url)
+                await context.close()
+            finally:
+                await browser.close()
+    except Exception as exc:
+        message = str(exc)
+        if "Executable doesn't exist" in message or "playwright install" in message.lower():
+            raise BrowserUnavailableError(
+                "Playwright Chromium is not installed in the backend environment. "
+                "Run: playwright install chromium"
+            ) from exc
+        raise
 
     artifacts = analyze_page_content(
         html=html,
@@ -165,12 +188,29 @@ async def _run_scan_with_browser(
 async def run_automated_scan(
     domain: str,
     *,
-    allowlist: set[str],
+    allowlist: set[str] | None,
     target_url: str | None = None,
     configuration: ScanConfiguration | None = None,
 ) -> AutomatedScanResult:
-    """Open a public allowlisted page in a fresh Chromium context and observe only."""
+    """Open a page in a fresh Chromium context and observe only."""
     page_url = resolve_scan_url(domain, allowlist=allowlist, target_url=target_url)
+    config = configuration or ScanConfiguration()
+    try:
+        return await asyncio.wait_for(
+            _run_scan_with_browser(domain=domain, page_url=page_url, configuration=config),
+            timeout=MAX_SCAN_DURATION_SECONDS,
+        )
+    except asyncio.TimeoutError as exc:
+        raise ScanTimeoutError(f"Automated scan exceeded {MAX_SCAN_DURATION_SECONDS}s") from exc
+
+
+async def run_public_website_scan(
+    domain: str,
+    *,
+    configuration: ScanConfiguration | None = None,
+) -> AutomatedScanResult:
+    """Scan any valid public website (used by the public website search flow)."""
+    page_url = resolve_public_scan_url(domain)
     config = configuration or ScanConfiguration()
     try:
         return await asyncio.wait_for(
