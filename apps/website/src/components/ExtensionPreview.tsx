@@ -28,7 +28,10 @@ export function ExtensionPreview() {
           </div>
 
           <div className="w-40 border-l border-border bg-card p-3 sm:w-48">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-imperial">CookieMnstr</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wide">
+              <span className="text-imperial">Cookie</span>
+              <span className="text-golden">Mnstr</span>
+            </p>
             <div className="mt-2 flex items-center justify-between">
               <span className="text-xl font-semibold text-imperial">82</span>
               <span className="rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-imperial">B</span>

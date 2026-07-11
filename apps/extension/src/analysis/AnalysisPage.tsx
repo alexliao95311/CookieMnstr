@@ -51,7 +51,10 @@ export function AnalysisPage() {
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-6 py-4 sm:px-10">
           <img src="/logo.png" alt="" className="h-10 w-10 object-contain" />
           <div>
-            <p className="text-base font-semibold tracking-tight text-imperial">CookieMnstr</p>
+            <p className="text-lg font-semibold tracking-tight">
+              <span className="text-imperial">Cookie</span>
+              <span className="text-golden">Mnstr</span>
+            </p>
             <p className="text-xs text-muted">Policy analysis</p>
           </div>
         </div>

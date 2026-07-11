@@ -21,8 +21,9 @@ export function Layout() {
         <div className="flex w-full items-center justify-between gap-6 px-6 py-3.5 sm:px-10 lg:px-14 lg:py-4">
           <Link to="/" className="flex shrink-0 items-center gap-3">
             <img src="/logo.png" alt="" className="h-10 w-10 object-contain" />
-            <span className="hidden text-base font-semibold tracking-tight text-imperial sm:inline">
-              CookieMnstr
+            <span className="hidden text-lg font-semibold tracking-tight sm:inline">
+              <span className="text-imperial">Cookie</span>
+              <span className="text-golden">Mnstr</span>
             </span>
           </Link>
 

@@ -12,8 +12,9 @@ export function Popup() {
 
   return (
     <div className="flex w-80 flex-col gap-3 p-4">
-      <h1 className="text-lg font-semibold text-neutral-900">
-        Cookie<span className="text-golden">Mnstr</span>
+      <h1 className="text-xl font-semibold">
+        <span className="text-imperial">Cookie</span>
+        <span className="text-golden">Mnstr</span>
       </h1>
 
       {loading && <p className="text-sm text-neutral-500">Scanning…</p>}

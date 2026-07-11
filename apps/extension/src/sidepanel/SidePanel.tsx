@@ -349,8 +349,9 @@ export function SidePanel() {
             className="h-10 w-10 shrink-0 object-contain"
             aria-hidden
           />
-          <h1 className="truncate text-xl font-bold text-neutral-900">
-            Cookie<span className="text-golden">Mnstr</span>
+          <h1 className="truncate text-2xl font-bold">
+            <span className="text-imperial">Cookie</span>
+            <span className="text-golden">Mnstr</span>
           </h1>
         </div>
         <button
